@@ -12,7 +12,7 @@ What a BroMakerLib change breaks is a different question: settle it by searching
 
 ## Logging
 
-- Never call `UnityEngine.Debug.Log`: Unity Mod Manager (UMM) doesn't capture its output, which goes to Unity's player log.
+- Never call `UnityEngine.Debug.Log`: Unity Mod Manager (UMM) doesn't capture its output, which goes to Unity's player log, a file Steam's Windows build doesn't write by default.
 - Log through `BMLogger` in BroMakerLib and in bros; inside a bro, prefer its `ICustomHero` extensions (`Log`, `LogDebug`, `LogWarning`, `LogError`) to static `BMLogger` calls, since they fill in its mod and name. Errors and warnings a player must see go through `BMLogger.Error`/`Warning` or a bro's `LogError`/`LogWarning` extensions, which feed the Issues panel and notifications.
 - For file logging, add the feature to RocketLib's logger; never write ad-hoc file output.
 
