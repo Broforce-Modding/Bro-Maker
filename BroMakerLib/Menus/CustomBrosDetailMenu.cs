@@ -336,7 +336,14 @@ namespace BroMakerLib.Menus
 
                         avatarImage.PixelDimensions = new Vector2(cutscene.spriteRect.width, cutscene.spriteRect.height);
 
-                        avatarImage.LowerLeftPixel = new Vector2((frames - 1) * cutscene.spriteRect.width, cutscene.spriteRect.height);
+                        if (cutscene.spriteAnimRateFramesWidth.z > 0f)
+                        {
+                            avatarImage.LowerLeftPixel = new Vector2(cutscene.spriteRect.x + ((frames - 1) * (int)cutscene.spriteAnimRateFramesWidth.z), cutscene.spriteRect.y);
+                        }
+                        else
+                        {
+                            avatarImage.LowerLeftPixel = new Vector2((frames - 1) * cutscene.spriteRect.width, cutscene.spriteRect.height);
+                        }
                     }
                     else
                     {

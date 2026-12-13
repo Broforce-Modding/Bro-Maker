@@ -249,6 +249,7 @@ namespace BroMakerLib.Cutscenes
                 animatedTexture.frameRate = introData.spriteAnimRateFramesWidth.x;
                 animatedTexture.frames = (int)introData.spriteAnimRateFramesWidth.y;
                 animatedTexture.frameSpacingWidth = (int)introData.spriteAnimRateFramesWidth.z;
+                animatedTexture.forceFrameSpacing = introData.spriteAnimRateFramesWidth.z > 0f;
                 animatedTexture.enabled = true;
                 animatedTexture.Recalc();
                 animatedTexture.Restart(); // Make sure that the animation replay each time
