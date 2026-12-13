@@ -2,7 +2,6 @@ using System;
 using BroMakerLib.Extensions;
 using BroMakerLib.Loggers;
 using HarmonyLib;
-using RocketLib;
 using UnityEngine;
 
 namespace BroMakerLib.Cutscenes
@@ -23,6 +22,19 @@ namespace BroMakerLib.Cutscenes
             {
                 try
                 {
+                    CustomCutsceneController.RestoreIntro(null);
+                    CustomCutsceneController.introOwner = __instance;
+                    CustomCutsceneController.subtitle1OriginalText = __instance.subtitle1Mesh != null ? __instance.subtitle1Mesh.TextString : null;
+                    CustomCutsceneController.subtitle1OriginalScale = __instance.subtitle1Mesh != null ? __instance.subtitle1Mesh.transform.localScale : Vector3.one;
+                    CustomCutsceneController.subtitle2OriginalMesh = __instance.subtitle2Mesh;
+                    CustomCutsceneController.fanfareOriginalSource = __instance.fanfareSource;
+                    CustomCutsceneController.introSprite = __instance.spriteRenderer.GetComponent<SpriteSM>();
+                    if (CustomCutsceneController.introSprite != null)
+                    {
+                        CustomCutsceneController.introSpriteOriginalOffset = CustomCutsceneController.introSprite.offset;
+                        CustomCutsceneController.introSpriteOriginalSize = new Vector2(CustomCutsceneController.introSprite.width, CustomCutsceneController.introSprite.height);
+                    }
+                    CustomCutsceneController.introCaptured = true;
                     ____curIntroResourceName = string.Format("{0}:{1}", "cutscenes", "Intro_Bro_Rambro");
 
                     CutsceneIntroData _curIntroData = cutscene.ToCutsceneIntroData(__instance);
@@ -44,12 +56,12 @@ namespace BroMakerLib.Cutscenes
                     }
 
                     // Heading
-                    UpdateText3D(__instance.headingMesh, _curIntroData.heading, _curIntroData.headingScale,
+                    CustomCutsceneController.UpdateText3D(__instance.headingMesh, _curIntroData.heading, _curIntroData.headingScale,
                         hasExtraData ? dataExtra.headingColor : CustomIntroCutscene.HeadingDefaultColor);
 
                     // Subtitle 1
                     string subtitle1Text = _curIntroData.subtitle1.IsNullOrEmpty() ? CustomIntroCutscene.Subtitle1DefaultText : _curIntroData.subtitle1;
-                    UpdateText3D(__instance.subtitle1Mesh, subtitle1Text, _curIntroData.subtitleScale,
+                    CustomCutsceneController.UpdateText3D(__instance.subtitle1Mesh, subtitle1Text, _curIntroData.subtitleScale,
                         hasExtraData ? dataExtra.subtitle1Color : CustomIntroCutscene.SubtitleDefaultColor);
 
 
@@ -89,7 +101,8 @@ namespace BroMakerLib.Cutscenes
                     else
                     {
                         __instance.subtitle2Mesh.gameObject.SetActive(true);
-                        UpdateText3D(__instance.subtitle2Mesh, _curIntroData.subtitle2, hasExtraData ? dataExtra.subtitle2Scale : _curIntroData.subtitleScale,
+                        CustomCutsceneController.UpdateText3D(__instance.subtitle2Mesh, _curIntroData.subtitle2,
+                            hasExtraData ? dataExtra.subtitle2Scale : _curIntroData.subtitleScale,
                             hasExtraData ? dataExtra.subtitle2Color : CustomIntroCutscene.SubtitleDefaultColor);
                     }
 
@@ -99,7 +112,7 @@ namespace BroMakerLib.Cutscenes
 
                     SpriteSM spriteSM = __instance.spriteRenderer.gameObject.GetComponent<SpriteSM>();
                     spriteSM.RefreshTexture();
-                    UpdateSpriteSM(spriteSM, _curIntroData);
+                    CustomCutsceneController.UpdateSpriteSM(spriteSM, _curIntroData);
 
                     // Animation Clip
                     __instance.anim.AddClip(_curIntroData.animClip, _curIntroData.animClip.name);
@@ -115,7 +128,7 @@ namespace BroMakerLib.Cutscenes
                     __instance.cutsceneRoot.SetActive(true);
 
                     // Animation
-                    UpdateAnimatedTexture(_curIntroData, __instance.spriteRenderer);
+                    CustomCutsceneController.UpdateAnimatedTexture(_curIntroData, __instance.spriteRenderer);
 
                     if (hasExtraData && dataExtra.backgroundTexture != null)
                     {
@@ -169,128 +182,20 @@ namespace BroMakerLib.Cutscenes
 
             CustomCutsceneController.willLoadCustomCutscene = false;
         }
-
-        private static void UpdateText3D(Text3D text3D, string text, float scale, Color color)
-        {
-            if (text3D == null || text == null)
-            {
-                return;
-            }
-
-            text3D.TextString = text;
-            text3D.transform.localScale = new Vector3(scale, scale, scale);
-
-            Renderer renderer = text3D.GetComponent<Renderer>();
-            if (renderer == null)
-            {
-                return;
-            }
-            if (renderer.material == null)
-            {
-                return;
-            }
-            text3D.UpdateText();
-            renderer.material.color = color;
-        }
-
-        private static void UpdateSpriteSM(SpriteSM spriteSM, CutsceneIntroData introData)
-        {
-            CutsceneIntroDataExtra dataExtra = introData as CutsceneIntroDataExtra;
-            bool hasExtraData = dataExtra != null;
-            int lowerLeftPixelX = 0;
-            int lowerLeftPixelY = introData.spriteTexture.height;
-            int spriteWidth = introData.spriteTexture.width;
-            int spriteHeight = introData.spriteTexture.height;
-            if (introData.spriteRect.height > 0f)
-            {
-                lowerLeftPixelX = (int)introData.spriteRect.x;
-                lowerLeftPixelY = (int)introData.spriteRect.y;
-                spriteWidth = (int)introData.spriteRect.width;
-                spriteHeight = (int)introData.spriteRect.height;
-            }
-            if (hasExtraData && dataExtra.spriteOffset != Vector2.zero)
-            {
-                spriteSM.SetOffset(new Vector3(dataExtra.spriteOffset.x / 256f, dataExtra.spriteOffset.y / 256f, 0f));
-            }
-            else
-            {
-                spriteSM.SetOffset(Vector3.zero);
-            }
-            spriteSM.SetLowerLeftPixel((float)lowerLeftPixelX, (float)lowerLeftPixelY);
-            spriteSM.SetPixelDimensions(spriteWidth, spriteHeight);
-            if (introData.spriteSize.x != 0f)
-            {
-                spriteSM.SetSize(introData.spriteSize.x, introData.spriteSize.y);
-            }
-            spriteSM.CalcUVs();
-            spriteSM.SetBleedCompensation();
-        }
-
-        private static void UpdateAnimatedTexture(CutsceneIntroData introData, Renderer renderer)
-        {
-            CutsceneIntroDataExtra dataExtra = introData as CutsceneIntroDataExtra;
-            bool hasExtraData = dataExtra != null;
-
-            AnimatedTexture animatedTexture = renderer.gameObject.GetOrAddComponent<AnimatedTexture>();
-
-            if (animatedTexture == null)
-            {
-                return;
-            }
-
-            if (hasExtraData && !dataExtra.isAnimated)
-            {
-                animatedTexture.enabled = false;
-                return;
-            }
-
-            if ((hasExtraData && dataExtra.isAnimated) || introData.spriteAnimRateFramesWidth.x > 0f)
-            {
-                animatedTexture.frameRate = introData.spriteAnimRateFramesWidth.x;
-                animatedTexture.frames = (int)introData.spriteAnimRateFramesWidth.y;
-                animatedTexture.frameSpacingWidth = (int)introData.spriteAnimRateFramesWidth.z;
-                animatedTexture.forceFrameSpacing = introData.spriteAnimRateFramesWidth.z > 0f;
-                animatedTexture.enabled = true;
-                animatedTexture.Recalc();
-                animatedTexture.Restart(); // Make sure that the animation replay each time
-                animatedTexture.SetFrame(); // Make sure the Sprite appears
-
-                if (hasExtraData)
-                {
-                    animatedTexture.startDelay = dataExtra.animationStartDelay;
-                    animatedTexture.loop = dataExtra.animationLoop;
-                    animatedTexture.pingPong = dataExtra.animationPingPong;
-                }
-            }
-            else
-            {
-                animatedTexture.enabled = false;
-            }
-        }
     }
 
     [HarmonyPatch(typeof(CutsceneIntroRoot), "EndCutscene")]
     internal static class CutsceneIntroRoot_EndCutscene_Patch
     {
-        private static void Prefix(CutsceneIntroRoot __instance, ref CutsceneIntroData ____curIntroData)
+        private static void Prefix(CutsceneIntroRoot __instance)
         {
             CustomCutsceneController.RestoreBackground(__instance);
+        }
 
-            if (____curIntroData != null)
-            {
-                ____curIntroData.subtitle1 = null;
-                ____curIntroData.subtitle2 = null;
-            }
-
-            // Revert sprite offset
-            if (__instance.gameObject != null)
-            {
-                SpriteSM spriteSM = __instance.spriteRenderer.gameObject.GetComponent<SpriteSM>();
-                if (spriteSM != null)
-                {
-                    spriteSM.SetOffset(Vector3.zero);
-                }
-            }
+        // The game's EndCutscene nulls subtitle1's text, and a later vanilla intro's UpdateText throws on null text.
+        private static void Postfix(CutsceneIntroRoot __instance)
+        {
+            CustomCutsceneController.RestoreIntro(__instance);
         }
     }
 
