@@ -53,6 +53,7 @@ namespace BroMakerLib
         private static GUIStyle _issueBroHeaderStyle = null;
         private static GUIStyle _issueCountStyle = null;
         private static GUIStyle _issueMessageStyle = null;
+        private static GUIStyle _issueRowStyle = null;
         private static GUIStyle _issueExceptionStyle = null;
         private static GUIStyle _issueCopyButtonStyle = null;
         private static Texture2D _highlightTex = null;
@@ -1377,7 +1378,8 @@ namespace BroMakerLib
                 Color dotColor = entry.Severity == IssueSeverity.Error ? new Color(0.95f, 0.4f, 0.4f) : new Color(0.95f, 0.8f, 0.3f);
                 Color textColor = new Color(0.95f, 0.96f, 0.97f);
 
-                GUILayout.BeginHorizontal();
+                // A styleless group takes the dot's zero margin, leaving the label hanging its own margin below the row's rect.
+                GUILayout.BeginHorizontal(_issueRowStyle);
                 GUILayout.Space(20);
 
                 int dotSize = UnityModManager.UI.Scale(10);
@@ -1452,13 +1454,18 @@ namespace BroMakerLib
 
                 if (expanded && hasException)
                 {
+                    // CalcHeight leaves the bottom of a last line off the label's height, so its glyphs draw this far past the label.
+                    GUILayout.Space(_issueMessageStyle.lineHeight + _issueMessageStyle.padding.top - _issueMessageStyle.CalcHeight(new GUIContent("A"), 10000f));
                     GUILayout.BeginHorizontal();
                     GUILayout.Space(40);
                     GUILayout.Label(entry.ExceptionDetails, _issueExceptionStyle);
                     GUILayout.EndHorizontal();
+                    GUILayout.Space(6);
                 }
-
-                GUILayout.Space(6);
+                else
+                {
+                    GUILayout.Space(2);
+                }
             }
         }
 
@@ -1488,6 +1495,7 @@ namespace BroMakerLib
                 _issueBroHeaderStyle = null;
                 _issueCountStyle = null;
                 _issueMessageStyle = null;
+                _issueRowStyle = null;
                 _issueExceptionStyle = null;
             }
 
@@ -1527,9 +1535,14 @@ namespace BroMakerLib
             {
                 _issueMessageStyle = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = UnityModManager.UI.Scale(14), alignment = TextAnchor.MiddleLeft, wordWrap = true, clipping = TextClipping.Clip, padding = new RectOffset(0, 0, 2, 2),
+                    fontSize = UnityModManager.UI.Scale(14), alignment = TextAnchor.MiddleLeft, wordWrap = true, clipping = TextClipping.Overflow,
+                    padding = new RectOffset(0, 0, 2, 2),
                     richText = true
                 };
+            }
+            if (_issueRowStyle == null)
+            {
+                _issueRowStyle = new GUIStyle { padding = new RectOffset(0, 0, _issueMessageStyle.margin.top, 0) };
             }
             if (_issueExceptionStyle == null)
             {
