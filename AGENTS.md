@@ -52,7 +52,7 @@ These rules cover every C# file in the repo. No comment, XML docs included, carr
 - Enums: a short `<summary>` on the type; per-value docs only where the name leaves the behavior unclear (`IssueSeverity { Error, Warning }` gets none).
 - No "Defaults to X": the initializer shows it.
 - Never name framework types a caller doesn't use directly (`AbilityFactory`, `PresetManager`) in user-facing attribute or class docs; describe the behavior from the caller's side.
-- Of two sibling APIs, one carries the full summary and the other says "variant of X", optionally with an `<example>` of a materially different usage shape.
+- Of one operation's two forms, one carries the full summary and the other says "variant of X", optionally with an `<example>` of a materially different shape.
 - No parenthetical examples (`(e.g. ...)`, `(..., etc.)`, `(such as ...)`), except in error messages shown to mod authors and in a base-virtual `<summary>` where naming a stable subclass override clarifies the contract, preferring a pointer to a stable subclass list at the top of the file.
 - Tone: ability public fields, tunables, base virtuals and framework internals (factory, generator, wrappers, private helpers) are third person and terse ("Damage dealt per tick during a horizontal airdash."); the older bro-author API (`CustomHero`, `CustomProjectile`, `CustomGrenade`, `CustomSachelPack`) is second person, tutorial-style ("Set this to control how far your bro dashes.").
 

@@ -99,7 +99,7 @@ namespace BroMakerLib.Vanilla.Passives
             return base.HandleStartFiring();
         }
 
-        /// <summary>On a `SnakeBroskin` bro an airdash's start closes the glider, and on a `SethBrondle` bro it ends the hover.</summary>
+        /// <summary>On a `SnakeBroskin` bro a sideways airdash's start closes the glider, and on a `SethBrondle` bro it ends the hover.</summary>
         public override bool HandleAirDashLeft()
         {
             CloseOwnerGliderOrHover();
@@ -113,14 +113,14 @@ namespace BroMakerLib.Vanilla.Passives
             return base.HandleAirDashRight();
         }
 
-        /// <summary>Variant of `HandleAirDashLeft`.</summary>
+        /// <summary>On a `SnakeBroskin` bro a downward airdash's start closes the glider, and on a `SethBrondle` bro it ends the hover.</summary>
         public override bool HandleAirDashDown()
         {
             CloseOwnerGliderOrHover();
             return base.HandleAirDashDown();
         }
 
-        /// <summary>Variant of `HandleAirDashLeft`.</summary>
+        /// <summary>Variant of `HandleAirDashDown`.</summary>
         public override void HandleAfterAirDashUp()
         {
             CloseOwnerGliderOrHover();
