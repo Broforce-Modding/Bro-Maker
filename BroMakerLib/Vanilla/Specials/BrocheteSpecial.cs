@@ -91,7 +91,7 @@ namespace BroMakerLib.Vanilla.Specials
         {
             base.Initialize(owner);
             ownerIsBrochete = owner is Brochete;
-            projectile.Initialize(owner);
+            projectile.Initialize(this);
         }
 
         private int FireCount

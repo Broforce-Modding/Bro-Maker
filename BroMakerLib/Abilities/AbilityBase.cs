@@ -1,5 +1,6 @@
 using BroMakerLib.CustomObjects;
 using BroMakerLib.Loggers;
+using BroMakerLib.Storages;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -35,6 +36,13 @@ namespace BroMakerLib.Abilities
         [JsonIgnore] protected float Y => owner.Y;
 
         [JsonIgnore] protected Sound sound => hero.Sound;
+
+        /// <summary>
+        /// Folder holding the mod file of the mod whose assembly defines this ability's class, the same whichever bro owns the ability, and null when no mod file's assembly
+        /// defines the class.
+        /// </summary>
+        [JsonIgnore]
+        protected internal string ModPath => BroMakerStorage.GetModByAssembly(GetType().Assembly)?.Path;
 
         /// <summary>Called once when the bro spawns.</summary>
         public virtual void Initialize(BroBase owner)

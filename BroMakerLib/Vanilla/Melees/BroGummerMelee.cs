@@ -35,7 +35,7 @@ namespace BroMakerLib.Vanilla.Melees
             base.Initialize(owner);
 
             BroGummer sourceBro = HeroController.GetHeroPrefab(SourceBroType) as BroGummer;
-            projectile.Initialize(owner, sourceBro != null ? sourceBro.sachelPackProjectile : null);
+            projectile.Initialize(this, sourceBro != null ? sourceBro.sachelPackProjectile : null);
         }
 
         public override bool HandleUpdate()

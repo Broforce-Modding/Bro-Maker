@@ -6,6 +6,7 @@ using BroMakerLib.Attributes;
 using BroMakerLib.CustomObjects;
 using BroMakerLib.Infos;
 using BroMakerLib.Loggers;
+using BroMakerLib.Storages;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -31,10 +32,9 @@ namespace BroMakerLib.Abilities
                 return null;
             }
 
-            Type type = PresetManager.GetSpecialPreset(presetName);
+            Type type = PresetManager.ResolvePresetOrWarn(PresetManager.specialPresets, "Special", presetName, (owner as ICustomHero)?.Info?.Mod);
             if (type == null)
             {
-                BMLogger.Warning($"Special preset '{presetName}' doesn't exist, so it was skipped. If it comes from another mod, that mod isn't installed or wasn't loaded.");
                 return null;
             }
 
@@ -68,10 +68,9 @@ namespace BroMakerLib.Abilities
                 return null;
             }
 
-            Type type = PresetManager.GetMeleePreset(presetName);
+            Type type = PresetManager.ResolvePresetOrWarn(PresetManager.meleePresets, "Melee", presetName, (owner as ICustomHero)?.Info?.Mod);
             if (type == null)
             {
-                BMLogger.Warning($"Melee preset '{presetName}' doesn't exist, so it was skipped. If it comes from another mod, that mod isn't installed or wasn't loaded.");
                 return null;
             }
 
@@ -142,10 +141,9 @@ namespace BroMakerLib.Abilities
                     allowConflict = (bool)allowConflictToken;
                 }
 
-                Type type = PresetManager.GetPassivePreset(presetName);
+                Type type = PresetManager.ResolvePresetOrWarn(PresetManager.passivePresets, "Passive", presetName, (owner as ICustomHero)?.Info?.Mod);
                 if (type == null)
                 {
-                    BMLogger.Warning($"Passive preset '{presetName}' doesn't exist, so it was skipped. If it comes from another mod, that mod isn't installed or wasn't loaded.");
                     continue;
                 }
                 PassiveAbility ability;
@@ -177,33 +175,39 @@ namespace BroMakerLib.Abilities
                 if (!allowConflict)
                 {
                     string nativeConflict = null;
-                    HashSet<string> related = new HashSet<string>(GetConflictingPresets(ability.GetType(), ConflictScope.All, ConflictScope.NativeOnly));
-                    foreach (KeyValuePair<string, Type> pair in PresetManager.GetAllPassivePresets())
+                    Dictionary<Type, string> related = new Dictionary<Type, string>();
+                    foreach (KeyValuePair<string, Type> conflict in GetConflictingPresets(ability.GetType(), ConflictScope.All, ConflictScope.NativeOnly))
                     {
-                        if (GetConflictingPresets(pair.Value, ConflictScope.All).Contains(presetName))
+                        if (!related.ContainsKey(conflict.Value))
                         {
-                            related.Add(pair.Key);
+                            related.Add(conflict.Value, conflict.Key);
                         }
                     }
-                    foreach (string name in related)
+                    foreach (KeyValuePair<string, Type> pair in PresetManager.GetAllPassivePresets())
                     {
-                        Type relatedType = PresetManager.GetPassivePreset(name);
-                        if (relatedType == null || relatedType == ability.GetType())
+                        if (!related.ContainsKey(pair.Value) && GetConflictingPresets(pair.Value, ConflictScope.All).Any(conflict => conflict.Value == ability.GetType()))
+                        {
+                            related.Add(pair.Value, pair.Key);
+                        }
+                    }
+                    foreach (KeyValuePair<Type, string> pair in related)
+                    {
+                        if (pair.Key == ability.GetType())
                         {
                             continue;
                         }
                         try
                         {
-                            if (((PassiveAbility)Activator.CreateInstance(relatedType)).IsRedundantOn(owner))
+                            if (((PassiveAbility)Activator.CreateInstance(pair.Key)).IsRedundantOn(owner))
                             {
-                                nativeConflict = name;
+                                nativeConflict = pair.Value;
                                 break;
                             }
                         }
                         catch (Exception ex)
                         {
                             BMLogger.Warning(
-                                $"Couldn't check whether passive preset '{name}' is built into the bro's characterPreset, so '{presetName}' wasn't checked for conflicts with it",
+                                $"Couldn't check whether passive preset '{pair.Value}' is built into the bro's characterPreset, so '{presetName}' wasn't checked for conflicts with it",
                                 ex);
                         }
                     }
@@ -216,10 +220,12 @@ namespace BroMakerLib.Abilities
                     }
 
                     string listedConflict = null;
-                    HashSet<string> candidateConflicts = new HashSet<string>(GetConflictingPresets(ability.GetType(), ConflictScope.All, ConflictScope.ListedOnly));
+                    HashSet<Type> candidateConflicts =
+                        new HashSet<Type>(GetConflictingPresets(ability.GetType(), ConflictScope.All, ConflictScope.ListedOnly).Select(conflict => conflict.Value));
                     foreach (KeyValuePair<string, PassiveAbility> pair in accepted)
                     {
-                        if (candidateConflicts.Contains(pair.Key) || GetConflictingPresets(pair.Value.GetType(), ConflictScope.All, ConflictScope.ListedOnly).Contains(presetName))
+                        if (candidateConflicts.Contains(pair.Value.GetType()) || GetConflictingPresets(pair.Value.GetType(), ConflictScope.All, ConflictScope.ListedOnly)
+                                .Any(conflict => conflict.Value == ability.GetType()))
                         {
                             listedConflict = pair.Key;
                             break;
@@ -294,8 +300,9 @@ namespace BroMakerLib.Abilities
             return token.Type == JTokenType.String ? (string)token : "PresetName";
         }
 
-        private static IEnumerable<string> GetConflictingPresets(Type type, params ConflictScope[] scopes)
+        private static IEnumerable<KeyValuePair<string, Type>> GetConflictingPresets(Type type, params ConflictScope[] scopes)
         {
+            BroMakerMod mod = BroMakerStorage.GetModByAssembly(type.Assembly);
             foreach (ConflictsWithPresetAttribute attr in type.GetCustomAttributes(typeof(ConflictsWithPresetAttribute), inherit: true))
             {
                 if (Array.IndexOf(scopes, attr.Scope) < 0)
@@ -304,7 +311,11 @@ namespace BroMakerLib.Abilities
                 }
                 foreach (string name in attr.PresetNames)
                 {
-                    yield return name;
+                    Type conflicting = PresetManager.ResolvePreset(PresetManager.passivePresets, name, mod, out _);
+                    if (conflicting != null)
+                    {
+                        yield return new KeyValuePair<string, Type>(name, conflicting);
+                    }
                 }
             }
         }

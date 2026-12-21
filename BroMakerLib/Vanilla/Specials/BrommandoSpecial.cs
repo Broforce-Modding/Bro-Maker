@@ -44,7 +44,7 @@ namespace BroMakerLib.Vanilla.Specials
         public override void Initialize(BroBase owner)
         {
             base.Initialize(owner);
-            projectile.Initialize(owner);
+            projectile.Initialize(this);
         }
 
         public override void UseSpecial()

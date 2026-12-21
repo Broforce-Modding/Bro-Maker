@@ -48,7 +48,7 @@ namespace BroMakerLib.Vanilla.Specials
         public override void Initialize(BroBase owner)
         {
             base.Initialize(owner);
-            projectile.Initialize(owner, specialRocketPrefab);
+            projectile.Initialize(this, specialRocketPrefab);
         }
 
         public override void PressSpecial()

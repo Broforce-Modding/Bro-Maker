@@ -180,7 +180,7 @@ namespace BroMakerLib.Vanilla.Specials
         {
             base.Initialize(owner);
 
-            projectile.Initialize(owner, shoulderCannonBullet);
+            projectile.Initialize(this, shoulderCannonBullet);
 
             Predabro predabro = owner as Predabro;
             if (predabro != null)

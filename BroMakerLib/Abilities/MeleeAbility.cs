@@ -474,7 +474,8 @@ namespace BroMakerLib.Abilities
             return true;
         }
 
-        internal static bool ShowsSheet(Material current, Material sheet)
+        /// <summary>True when a renderer's current material is the sheet's material or a copy of it showing the sheet's texture.</summary>
+        protected static bool ShowsSheet(Material current, Material sheet)
         {
             // A read of `Renderer.material` swaps in a per-renderer copy of the sheet, which keeps its texture.
             return current != null && (current == sheet || (sheet.mainTexture != null && current.mainTexture == sheet.mainTexture));

@@ -16,7 +16,7 @@
 ```
 
 - In `special`, `melee` and `passives`, `preset` is required, `allowConflict` applies to passives only and takes `true` or `false` unquoted (any other value but `null` skips the passive), and every other key sets a field on the ability.
-- `path` is never read from JSON; it is set to the bro JSON's folder (the mod folder for an inline bro). `Mod`, an internal field set beside it by BroMakerLib's storage code, attributes the bro's reports to its mod; an info a mod creates itself has no `Mod`, so its reports resolve as any report without a mod does.
+- `path` is never read from JSON. It is set to the bro JSON's folder (the mod folder for an inline bro). `Mod`, an internal field set beside it by BroMakerLib's storage code, attributes the bro's reports to its mod and is the mod its preset names resolve for. An info a mod creates itself has no `Mod`, so its reports resolve as any report without a mod does and its preset names as no mod's.
 - A mod's info for an object that isn't a bro derives from `CustomBroforceObjectInfo`, `CustomBroInfo`'s base, which carries `parameters` and the field dictionaries with their callbacks.
 
 ## Field dictionaries

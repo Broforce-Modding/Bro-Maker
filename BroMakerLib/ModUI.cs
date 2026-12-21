@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using BroMakerLib.CustomObjects.Bros;
 using BroMakerLib.Cutscenes;
 using BroMakerLib.Infos;
@@ -34,6 +35,15 @@ namespace BroMakerLib
                 return BroMakerStorage.IncompatibleMods;
             }
         }
+
+        private static KeyValuePair<string, Dictionary<string, Type>>[] PresetKinds =>
+            new[]
+            {
+                new KeyValuePair<string, Dictionary<string, Type>>("Characters", PresetManager.heroesPreset),
+                new KeyValuePair<string, Dictionary<string, Type>>("Specials", PresetManager.specialPresets),
+                new KeyValuePair<string, Dictionary<string, Type>>("Melees", PresetManager.meleePresets),
+                new KeyValuePair<string, Dictionary<string, Type>>("Passives", PresetManager.passivePresets)
+            };
 
         private static readonly Dictionary<string, Action> _tabs = new Dictionary<string, Action>
         {
@@ -307,12 +317,44 @@ namespace BroMakerLib
             {
                 foreach (BroMakerMod mod in Mods)
                 {
-                    if (mod.StoredHeroes.Length == 0 || IncompatibleMods.Contains(mod))
+                    if (IncompatibleMods.Contains(mod))
                     {
                         continue;
                     }
 
-                    string name = mod.Name;
+                    if (mod.StoredHeroes.Length == 0)
+                    {
+                        List<KeyValuePair<string, string[]>> presetsByKind = PresetKinds
+                            .Select(kind => new KeyValuePair<string, string[]>(kind.Key, PresetManager.GetPresetNames(kind.Value, mod).ToArray()))
+                            .Where(kind => kind.Value.Length > 0).ToList();
+                        if (presetsByKind.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        ModRow(mod, modCount);
+                        if (_selectedModIndex == modCount)
+                        {
+                            GUILayout.BeginVertical("box");
+                            if (mod.ErrorMessage != string.Empty)
+                            {
+                                GUILayout.Label(mod.ErrorMessage, _warningStyle);
+                                LoadAnywayControls(mod, _warningStyle);
+                            }
+                            foreach (KeyValuePair<string, string[]> kind in presetsByKind)
+                            {
+                                GUILayout.BeginHorizontal();
+                                GUILayout.Label(kind.Key, WindowScaling.ScaledWidth(100));
+                                GUILayout.Label(string.Join(", ", kind.Value));
+                                GUILayout.EndHorizontal();
+                            }
+                            GUILayout.EndVertical();
+                        }
+                        GUILayout.Space(13);
+                        ++modCount;
+                        continue;
+                    }
+
                     // If only one custom bro is in the mod, we can just display them where the mod name would be
                     if (mod.StoredHeroes.Length == 1)
                     {
@@ -325,31 +367,7 @@ namespace BroMakerLib
                     else
                     {
                         // show mod information
-                        GUILayout.BeginHorizontal("box");
-                        if (_selectedModIndex == modCount != GUILayout.Toggle(_selectedModIndex == modCount, name, _buttonStyle, WindowScaling.ScaledWidth(150)))
-                        {
-                            // Deselect
-                            if (_selectedModIndex == modCount)
-                            {
-                                _selectedModIndex = -1;
-                            }
-                            else
-                            {
-                                _selectedModIndex = modCount;
-                            }
-                        }
-                        WindowScaling.ScaledSpace(50);
-                        GUILayout.Label(mod.Author, WindowScaling.ScaledWidth(200));
-                        GUILayout.Label(mod.Version, WindowScaling.ScaledWidth(200));
-                        if (mod.ErrorMessage == string.Empty)
-                        {
-                            GUILayout.Label(mod.BuiltFor, WindowScaling.ScaledWidth(200));
-                        }
-                        else
-                        {
-                            GUILayout.Label(mod.BuiltFor, _warningStyle, WindowScaling.ScaledWidth(200));
-                        }
-                        GUILayout.EndHorizontal();
+                        ModRow(mod, modCount);
 
                         // Only show custom bros of this mod if this mod is selected
                         if (_selectedModIndex == modCount)
@@ -501,6 +519,35 @@ namespace BroMakerLib
             }
         }
 
+        private static void ModRow(BroMakerMod mod, int modCount)
+        {
+            GUILayout.BeginHorizontal("box");
+            if (_selectedModIndex == modCount != GUILayout.Toggle(_selectedModIndex == modCount, mod.Name, _buttonStyle, WindowScaling.ScaledWidth(150)))
+            {
+                // Deselect
+                if (_selectedModIndex == modCount)
+                {
+                    _selectedModIndex = -1;
+                }
+                else
+                {
+                    _selectedModIndex = modCount;
+                }
+            }
+            WindowScaling.ScaledSpace(50);
+            GUILayout.Label(mod.Author, WindowScaling.ScaledWidth(200));
+            GUILayout.Label(mod.Version, WindowScaling.ScaledWidth(200));
+            if (mod.ErrorMessage == string.Empty)
+            {
+                GUILayout.Label(mod.BuiltFor, WindowScaling.ScaledWidth(200));
+            }
+            else
+            {
+                GUILayout.Label(mod.BuiltFor, _warningStyle, WindowScaling.ScaledWidth(200));
+            }
+            GUILayout.EndHorizontal();
+        }
+
         private static void CreateSelectedBro()
         {
             _uiOptionsFailed = false;
@@ -512,12 +559,13 @@ namespace BroMakerLib
                     {
                         _selectedHero.DestroyMe();
                     }
-                    string preset = (_objectToEdit as CustomBroInfo).CharacterPreset;
+                    CustomBroInfo info = _objectToEdit as CustomBroInfo;
+                    string preset = info.CharacterPreset;
                     if (preset.IsNullOrEmpty())
                     {
                         throw new NullReferenceException("'characterPreset' is null or empty");
                     }
-                    Type presetType = PresetManager.GetHeroPreset(preset);
+                    Type presetType = PresetManager.ResolvePreset(PresetManager.heroesPreset, preset, info.Mod, out _);
                     if (presetType == null)
                     {
                         throw new Exception($"'characterPreset': {preset} doesn't exist. Check if you have the preset installed or if there is a typo.");
@@ -954,9 +1002,12 @@ namespace BroMakerLib
             }
             if (GUILayout.Button(new GUIContent("Show Presets", "Lists all available presets to the log"), GUILayout.ExpandWidth(false)))
             {
-                foreach (KeyValuePair<string, Type> kvp in PresetManager.GetAllHeroPresets())
+                foreach (KeyValuePair<string, Dictionary<string, Type>> kind in PresetKinds)
                 {
-                    Main.Log($"{kvp.Key}\t{kvp.Value}");
+                    foreach (KeyValuePair<string, Type> preset in kind.Value)
+                    {
+                        BMLogger.Log($"{kind.Key}\t{preset.Key}\t{preset.Value}");
+                    }
                 }
             }
             GUILayout.EndHorizontal();

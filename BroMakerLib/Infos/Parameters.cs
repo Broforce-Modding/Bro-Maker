@@ -41,39 +41,6 @@ namespace BroMakerLib.Infos
         }
 
         [Parameter]
-        private static void HaloPreset(object obj, string value)
-        {
-            string broName = (obj as ICustomHero)?.Info?.name;
-            if (value.IsNullOrEmpty())
-            {
-                BMLogger.Warning("HaloPreset is empty", bro: broName);
-                return;
-            }
-
-            TestVanDammeAnim character = Target<TestVanDammeAnim>(obj, nameof(HaloPreset));
-            if (character == null)
-            {
-                return;
-            }
-
-            if (character.halo == null)
-            {
-                BMLogger.Warning("HaloPreset needs Halo set to true", bro: broName);
-                return;
-            }
-
-            Type haloType = PresetManager.GetCustomObjectPreset(value);
-            if (haloType != null)
-            {
-                character.halo.gameObject.AddComponent(haloType);
-            }
-            else
-            {
-                BMLogger.Warning($"Halo preset '{value}' was not found", bro: broName);
-            }
-        }
-
-        [Parameter]
         private static void BetterAnimation(object obj, bool value)
         {
             TestVanDammeAnim character = Target<TestVanDammeAnim>(obj, nameof(BetterAnimation));

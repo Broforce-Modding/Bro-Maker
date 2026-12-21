@@ -101,7 +101,7 @@ After changing RocketLib, rebuild it with `make -C ../RocketLib build` from this
 ## Index
 
 - `BroMakerLib/AGENTS.md`: startup order, resource loader reporting and readable textures.
-- `BroMakerLib/Abilities/AGENTS.md`: naming ability methods, adding a hook, the ability factory, the melee jump and restore contract, the special state patches.
+- `BroMakerLib/Abilities/AGENTS.md`: naming ability methods, adding a hook, the ability factory, mod abilities, the melee jump and restore contract, the special state patches.
 - `BroMakerLib/Attributes/AGENTS.md`: preset attributes, conflict declarations, `[Parameter]`.
 - `BroMakerLib/CustomObjects/AGENTS.md`: promoting members to `IAbilityOwner`.
 - `BroMakerLib/CustomObjects/Bros/AGENTS.md`: `CustomHero` lifecycle, update and custom-melee contracts, variants, settings, ability hosting.

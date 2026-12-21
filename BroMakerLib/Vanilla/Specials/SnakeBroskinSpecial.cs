@@ -140,7 +140,7 @@ namespace BroMakerLib.Vanilla.Specials
         public override void Initialize(BroBase owner)
         {
             base.Initialize(owner);
-            grenade.Initialize(owner);
+            grenade.Initialize(this);
         }
 
         public override void PressSpecial()

@@ -120,7 +120,7 @@ namespace BroMakerLib.Vanilla.Melees
             base.Initialize(owner);
 
             BroveHeart sourceBro = HeroController.GetHeroPrefab(SourceBroType) as BroveHeart;
-            projectile.Initialize(owner, sourceBro != null ? sourceBro.swordPrefab : null);
+            projectile.Initialize(this, sourceBro != null ? sourceBro.swordPrefab : null);
         }
 
         protected override void CacheSoundsFromPrefab()

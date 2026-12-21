@@ -155,6 +155,7 @@ namespace BroMakerLib.Storages
             mod.LoadedAnywayWarning = null;
             _incompatibleMods.Add(mod);
             UnregisterMod(mod);
+            PresetManager.RemovePresets(mod);
             if (mod.Harmony != null)
             {
                 // A null id would remove every mod's patches.
@@ -552,7 +553,8 @@ namespace BroMakerLib.Storages
 
             foreach (StoredHero hero in _bros)
             {
-                Type heroType = PresetManager.GetHeroPreset(hero.GetInfo().CharacterPreset);
+                CustomBroInfo info = hero.GetInfo();
+                Type heroType = PresetManager.ResolvePreset(PresetManager.heroesPreset, info.CharacterPreset, info.Mod, out _);
                 if (heroType != null)
                 {
                     _brosByType[heroType] = hero;

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
@@ -320,6 +321,11 @@ namespace BroMakerLib
             material.mainTexture = texture;
             renderer.sharedMaterial = material;
             return true;
+        }
+
+        internal static string FindFileFolder(string folder, string fallbackFolder, string fileName)
+        {
+            return fallbackFolder != null && !File.Exists(Path.Combine(folder, fileName)) && File.Exists(Path.Combine(fallbackFolder, fileName)) ? fallbackFolder : folder;
         }
 
         internal static bool IsPrefabClone(Component component)

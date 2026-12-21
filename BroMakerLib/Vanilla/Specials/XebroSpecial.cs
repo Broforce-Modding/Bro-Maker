@@ -45,7 +45,7 @@ namespace BroMakerLib.Vanilla.Specials
             base.Initialize(owner);
             ownerIsXebro = owner is Xebro;
             Xebro xebro = HeroController.GetHeroPrefab(SourceBroType) as Xebro;
-            projectile.Initialize(owner, xebro != null ? xebro.chakramPrefab : null);
+            projectile.Initialize(this, xebro != null ? xebro.chakramPrefab : null);
             RemoveDisableListener();
             disableListener = owner.gameObject.AddComponent<XebroDisableListener>();
             disableListener.owner = owner;

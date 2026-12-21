@@ -15,7 +15,6 @@ namespace BroMakerLib
         private static Dictionary<string, MethodInfo> _parameters = new Dictionary<string, MethodInfo>();
 
         private static Dictionary<string, Type> _heroesPreset = new Dictionary<string, Type>();
-        private static Dictionary<string, Type> _customObjectsPreset = new Dictionary<string, Type>();
         private static Dictionary<string, Type> _specialPresets = new Dictionary<string, Type>();
         private static Dictionary<string, Type> _meleePresets = new Dictionary<string, Type>();
         private static Dictionary<string, Type> _passivePresets = new Dictionary<string, Type>();
@@ -23,16 +22,23 @@ namespace BroMakerLib
         /// <summary>The live registry of `[Parameter]` methods, keyed by parameter name.</summary>
         public static Dictionary<string, MethodInfo> parameters => _parameters;
 
-        /// <summary>The live registry of hero preset types, keyed by preset name.</summary>
+        /// <summary>The live registry of hero preset types, keyed by preset name, a mod's preset under its `ModName:PresetName` name.</summary>
         public static Dictionary<string, Type> heroesPreset => _heroesPreset;
 
-        /// <summary>The live registry of custom object preset types, keyed by preset name.</summary>
-        public static Dictionary<string, Type> customObjectsPreset => _customObjectsPreset;
+        /// <summary>The live registry of special ability preset types, keyed by preset name, a mod's preset under its `ModName:PresetName` name.</summary>
+        internal static Dictionary<string, Type> specialPresets => _specialPresets;
+
+        /// <summary>The live registry of melee ability preset types, keyed by preset name, a mod's preset under its `ModName:PresetName` name.</summary>
+        internal static Dictionary<string, Type> meleePresets => _meleePresets;
+
+        /// <summary>The live registry of passive ability preset types, keyed by preset name, a mod's preset under its `ModName:PresetName` name.</summary>
+        internal static Dictionary<string, Type> passivePresets => _passivePresets;
+
+        private static Dictionary<string, Type>[] Registries => new[] { _heroesPreset, _specialPresets, _meleePresets, _passivePresets };
 
         internal static void Initialize()
         {
             _heroesPreset = new Dictionary<string, Type>();
-            _customObjectsPreset = new Dictionary<string, Type>();
             _specialPresets = new Dictionary<string, Type>();
             _meleePresets = new Dictionary<string, Type>();
             _passivePresets = new Dictionary<string, Type>();
@@ -176,15 +182,28 @@ namespace BroMakerLib
 
                 List<string> dropped = new List<string>();
                 string message = null;
+                bool anyMissing = false;
+                bool anyAmbiguous = false;
                 foreach (StoredHero hero in mod.StoredHeroes)
                 {
-                    if (hero == null || hero.info == null || GetHeroPreset(hero.info.CharacterPreset) != null)
+                    List<string> ambiguous;
+                    if (hero == null || hero.info == null || ResolvePreset(_heroesPreset, hero.info.CharacterPreset, mod, out ambiguous) != null)
                     {
                         continue;
                     }
 
-                    message =
-                        $"'{hero.name}' wasn't loaded because its characterPreset '{hero.info.CharacterPreset}' doesn't exist in BroMaker {Info.VERSION}. If it comes from another mod, that mod isn't installed or wasn't loaded.";
+                    if (ambiguous == null)
+                    {
+                        anyMissing = true;
+                        message =
+                            $"'{hero.name}' wasn't loaded because its characterPreset '{hero.info.CharacterPreset}' doesn't exist in BroMaker {Info.VERSION}. If it comes from another mod, that mod isn't installed or wasn't loaded.";
+                    }
+                    else
+                    {
+                        anyAmbiguous = true;
+                        message =
+                            $"'{hero.name}' wasn't loaded because more than one mod has a characterPreset named '{hero.info.CharacterPreset}'. Use one of these names instead: '{string.Join("', '", ambiguous.ToArray())}'.";
+                    }
                     BroMakerStorage.RemoveBro(hero);
                     hero.mod.StoredHeroes = Array.FindAll(hero.mod.StoredHeroes, stored => !ReferenceEquals(stored, hero));
                     BroSpawnManager.BroStatusChanged();
@@ -192,12 +211,14 @@ namespace BroMakerLib
                     dropped.Add($"{hero.name} ('{hero.info.CharacterPreset}')");
                 }
 
-                if (dropped.Count > 0 && mod.StoredHeroes.Length == 0)
+                if (dropped.Count > 0 && mod.StoredHeroes.Length == 0 && !Registries.Any(presets => GetPresetNames(presets, mod).Any()))
                 {
                     if (dropped.Count > 1)
                     {
                         message =
-                            $"'{mod.Name}' wasn't loaded because none of its bros has a characterPreset that exists in BroMaker {Info.VERSION}: {string.Join(", ", dropped.ToArray())}. If a preset comes from another mod, that mod isn't installed or wasn't loaded.";
+                            $"'{mod.Name}' wasn't loaded because none of its bros has a characterPreset BroMaker {Info.VERSION} can use: {string.Join(", ", dropped.ToArray())}." +
+                            (anyMissing ? " If a preset comes from another mod, that mod isn't installed or wasn't loaded." : string.Empty) +
+                            (anyAmbiguous ? " A characterPreset that more than one mod has must be written as 'ModName:PresetName'." : string.Empty);
                     }
                     BroMakerStorage.MarkModIncompatible(mod, message, report: false);
                 }
@@ -249,55 +270,134 @@ namespace BroMakerLib
             return new List<KeyValuePair<string, Type>>(collection).AsReadOnly();
         }
 
-        /// <summary>Returns the hero type registered under a name, or null if no such preset exists.</summary>
+        /// <summary>
+        /// Returns the type of the preset in `presets` a name resolves to for the asking mod, or null: a `ModName:PresetName` name is that mod's preset, and a bare name is the
+        /// asking mod's own, then the library's, then the one other mod's that has it, with `ambiguous` holding the qualified names and nothing resolving when two or more other
+        /// mods have it.
+        /// </summary>
+        internal static Type ResolvePreset(Dictionary<string, Type> presets, string name, BroMakerMod askingMod, out List<string> ambiguous)
+        {
+            ambiguous = null;
+            if (string.IsNullOrEmpty(name))
+            {
+                return null;
+            }
+
+            if (name.IndexOf(':') >= 0)
+            {
+                return GetPreset(presets, name);
+            }
+
+            Type type = (askingMod != null ? GetPreset(presets, askingMod.Name + ":" + name) : null) ?? GetPreset(presets, name);
+            if (type != null)
+            {
+                return type;
+            }
+
+            List<string> matches = new List<string>();
+            foreach (KeyValuePair<string, Type> pair in presets)
+            {
+                if (pair.Key.EndsWith(":" + name, StringComparison.Ordinal))
+                {
+                    matches.Add(pair.Key);
+                    type = pair.Value;
+                }
+            }
+            if (matches.Count > 1)
+            {
+                ambiguous = matches;
+                return null;
+            }
+            return type;
+        }
+
+        /// <summary>Variant of `ResolvePreset` that logs a Warning naming the `kind` preset as skipped when nothing resolves.</summary>
+        internal static Type ResolvePresetOrWarn(Dictionary<string, Type> presets, string kind, string name, BroMakerMod askingMod)
+        {
+            List<string> ambiguous;
+            Type type = ResolvePreset(presets, name, askingMod, out ambiguous);
+            if (type == null)
+            {
+                BMLogger.Warning(
+                    ambiguous == null
+                    ? $"{kind} preset '{name}' doesn't exist, so it was skipped. If it comes from another mod, that mod isn't installed or wasn't loaded."
+                    : $"{kind} preset '{name}' was skipped because more than one mod has a preset of that name. Use one of these names instead: '{string.Join("', '", ambiguous.ToArray())}'.");
+            }
+            return type;
+        }
+
+        internal static void RemovePresets(BroMakerMod mod)
+        {
+            foreach (Dictionary<string, Type> presets in Registries)
+            {
+                foreach (string key in GetPresetNames(presets, mod).ToList())
+                {
+                    presets.Remove(key);
+                }
+            }
+        }
+
+        /// <summary>Returns the names in `presets` of the presets `mod`'s assemblies define.</summary>
+        internal static IEnumerable<string> GetPresetNames(Dictionary<string, Type> presets, BroMakerMod mod)
+        {
+            return presets.Where(pair => BroMakerStorage.GetModByAssembly(pair.Value.Assembly) == mod).Select(pair => pair.Key);
+        }
+
+        /// <summary>
+        /// Returns the hero preset type a preset name resolves to, or null if none does: `ModName:PresetName` names that mod's preset, and a bare name the library's, else the one
+        /// mod's that has it.
+        /// </summary>
         public static Type GetHeroPreset(string presetName)
         {
-            return GetPreset(_heroesPreset, presetName);
+            return ResolvePreset(_heroesPreset, presetName, null, out _);
         }
 
-        /// <summary>Returns the custom-object type registered under a name, or null if no such preset exists.</summary>
-        internal static Type GetCustomObjectPreset(string name)
-        {
-            return GetPreset(_customObjectsPreset, name);
-        }
-
-        /// <summary>Returns the special ability type registered under a name, or null if no such preset exists.</summary>
+        /// <summary>
+        /// Returns the special ability type a preset name resolves to, or null if none does: `ModName:PresetName` names that mod's preset, and a bare name the library's, else the
+        /// one mod's that has it.
+        /// </summary>
         public static Type GetSpecialPreset(string name)
         {
-            return GetPreset(_specialPresets, name);
+            return ResolvePreset(_specialPresets, name, null, out _);
         }
 
-        /// <summary>Returns the melee ability type registered under a name, or null if no such preset exists.</summary>
+        /// <summary>
+        /// Returns the melee ability type a preset name resolves to, or null if none does: `ModName:PresetName` names that mod's preset, and a bare name the library's, else the
+        /// one mod's that has it.
+        /// </summary>
         public static Type GetMeleePreset(string name)
         {
-            return GetPreset(_meleePresets, name);
+            return ResolvePreset(_meleePresets, name, null, out _);
         }
 
-        /// <summary>Returns the passive ability type registered under a name, or null if no such preset exists.</summary>
+        /// <summary>
+        /// Returns the passive ability type a preset name resolves to, or null if none does: `ModName:PresetName` names that mod's preset, and a bare name the library's, else the
+        /// one mod's that has it.
+        /// </summary>
         public static Type GetPassivePreset(string name)
         {
-            return GetPreset(_passivePresets, name);
+            return ResolvePreset(_passivePresets, name, null, out _);
         }
 
-        /// <summary>Returns every registered hero preset as name/type pairs.</summary>
+        /// <summary>Returns every registered hero preset as name/type pairs, a mod's preset under its `ModName:PresetName` name.</summary>
         internal static ReadOnlyCollection<KeyValuePair<string, Type>> GetAllHeroPresets()
         {
             return GetAllPresets(_heroesPreset);
         }
 
-        /// <summary>Returns every registered special ability preset as name/type pairs.</summary>
+        /// <summary>Returns every registered special ability preset as name/type pairs, a mod's preset under its `ModName:PresetName` name.</summary>
         public static ReadOnlyCollection<KeyValuePair<string, Type>> GetAllSpecialPresets()
         {
             return GetAllPresets(_specialPresets);
         }
 
-        /// <summary>Returns every registered melee ability preset as name/type pairs.</summary>
+        /// <summary>Returns every registered melee ability preset as name/type pairs, a mod's preset under its `ModName:PresetName` name.</summary>
         public static ReadOnlyCollection<KeyValuePair<string, Type>> GetAllMeleePresets()
         {
             return GetAllPresets(_meleePresets);
         }
 
-        /// <summary>Returns every registered passive ability preset as name/type pairs.</summary>
+        /// <summary>Returns every registered passive ability preset as name/type pairs, a mod's preset under its `ModName:PresetName` name.</summary>
         public static ReadOnlyCollection<KeyValuePair<string, Type>> GetAllPassivePresets()
         {
             return GetAllPresets(_passivePresets);
@@ -404,6 +504,8 @@ namespace BroMakerLib
                 if (attributes.IsNotNullOrEmpty())
                 {
                     object first = attributes[0];
+                    string name = first.As<CustomObjectPresetAttribute>().name;
+                    BroMakerMod mod = BroMakerStorage.GetModByAssembly(type.Assembly);
                     try
                     {
                         Dictionary<string, Type> presetCollection = GetPresetCollection(first);
@@ -413,11 +515,17 @@ namespace BroMakerLib
                             continue;
                         }
 
-                        AddPresetToCollection(presetCollection, type, first.As<CustomObjectPresetAttribute>().name, GetCollectionName(first));
+                        if (name != null && name.IndexOf(':') >= 0)
+                        {
+                            BMLogger.Warning($"{GetCollectionName(first)} preset '{name}' from {type} was ignored because a preset name can't contain ':'", mod: mod?.Name);
+                            continue;
+                        }
+
+                        AddPresetToCollection(presetCollection, type, mod != null ? mod.Name + ":" + name : name, name, GetCollectionName(first));
                     }
                     catch (Exception ex)
                     {
-                        BMLogger.Error($"Failed to register preset '{first.As<CustomObjectPresetAttribute>().name}'", ex, BroMakerStorage.GetModByAssembly(type.Assembly)?.Name);
+                        BMLogger.Error($"Failed to register preset '{name}'", ex, mod?.Name);
                     }
                 }
             }
@@ -450,10 +558,10 @@ namespace BroMakerLib
                 return _passivePresets;
             }
 
-            return _customObjectsPreset;
+            return null;
         }
 
-        private static void AddPresetToCollection(Dictionary<string, Type> collection, Type preset, string name, string collectionName = "")
+        private static void AddPresetToCollection(Dictionary<string, Type> collection, Type preset, string key, string name, string collectionName)
         {
             if (collection == null)
             {
@@ -470,16 +578,16 @@ namespace BroMakerLib
                 throw new ArgumentNullException(nameof(name), "is null or empty.");
             }
 
-            if (collection.ContainsKey(name))
+            if (collection.ContainsKey(key))
             {
-                Type winningType = collection[name];
+                Type winningType = collection[key];
                 BMLogger.Warning(
-                    $"{(collectionName.IsNullOrEmpty() ? "Preset" : collectionName + " preset")} '{name}' from {preset} in {preset.Assembly.GetName().Name} was ignored because {winningType} in {winningType.Assembly.GetName().Name} already uses that name",
+                    $"{collectionName} preset '{name}' from {preset} in {preset.Assembly.GetName().Name} was ignored because {winningType} in {winningType.Assembly.GetName().Name} already uses that name",
                     mod: BroMakerStorage.GetModByAssembly(preset.Assembly)?.Name);
             }
             else
             {
-                collection.Add(name, preset);
+                collection.Add(key, preset);
             }
         }
 
@@ -500,12 +608,7 @@ namespace BroMakerLib
                 return "Melee";
             }
 
-            if (attribute is PassivePresetAttribute)
-            {
-                return "Passive";
-            }
-
-            return string.Empty;
+            return "Passive";
         }
     }
 }

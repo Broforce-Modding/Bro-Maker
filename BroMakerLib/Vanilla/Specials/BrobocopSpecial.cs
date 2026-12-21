@@ -82,7 +82,7 @@ namespace BroMakerLib.Vanilla.Specials
         public override void Initialize(BroBase owner)
         {
             base.Initialize(owner);
-            projectile.Initialize(owner, remoteProjectilePrefab);
+            projectile.Initialize(this, remoteProjectilePrefab);
         }
 
         public override void UseSpecial()

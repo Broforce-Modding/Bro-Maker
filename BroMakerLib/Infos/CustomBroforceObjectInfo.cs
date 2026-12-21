@@ -245,7 +245,7 @@ namespace BroMakerLib.Infos
         {
             using (BMLogger.Scope(Mod?.Name, name))
             {
-                foreach (KeyValuePair<string, object> pair in parameters.OrderBy(entry => entry.Key == "HaloPreset"))
+                foreach (KeyValuePair<string, object> pair in parameters)
                 {
                     try
                     {

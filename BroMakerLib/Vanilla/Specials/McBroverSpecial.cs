@@ -61,7 +61,7 @@ namespace BroMakerLib.Vanilla.Specials
         {
             base.Initialize(owner);
             McBrover mcBrover = HeroController.GetHeroPrefab(SourceBroType) as McBrover;
-            projectile.Initialize(owner, mcBrover != null ? mcBrover.turkeyProjectile : null);
+            projectile.Initialize(this, mcBrover != null ? mcBrover.turkeyProjectile : null);
         }
 
         public override void PressSpecial()

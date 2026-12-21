@@ -81,7 +81,7 @@ namespace BroMakerLib.Storages
             {
                 BMLogger.Debug("Spawning Hero " + name);
                 CustomBroInfo info = GetInfo();
-                return Loaders.LoadHero.WithCustomBroInfo(playerNum, info, PresetManager.GetHeroPreset(info.CharacterPreset));
+                return Loaders.LoadHero.WithCustomBroInfo(playerNum, info, PresetManager.ResolvePreset(PresetManager.heroesPreset, info.CharacterPreset, info.Mod, out _));
             }
             catch (Exception e)
             {

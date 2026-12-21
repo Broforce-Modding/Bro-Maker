@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using BroMakerLib.CustomObjects;
 using BroMakerLib.Infos;
 using BroMakerLib.Loaders;
@@ -21,7 +22,10 @@ namespace BroMakerLib.Abilities
         /// <summary>Damage each projectile deals. When unset, the prefab's own damage is kept.</summary>
         public int? damage;
 
-        /// <summary>Image file to swap onto the projectile, relative to the bro's folder. When unset, the prefab's own sprite is kept.</summary>
+        /// <summary>
+        /// Image file to swap onto the projectile, relative to the bro's folder, or to the ability's mod folder when the bro's folder doesn't have it. When unset, the prefab's own
+        /// sprite is kept.
+        /// </summary>
         public string sprite;
 
         /// <summary>How many projectiles spawn at once.</summary>
@@ -46,7 +50,9 @@ namespace BroMakerLib.Abilities
 
         [JsonIgnore] internal Projectile basePrefab;
 
-        [JsonIgnore] internal int MinCount { get; set; } = 1;
+        /// <summary>Lowest `count` the ability allows. `Initialize` raises a lower `count` to it.</summary>
+        [JsonIgnore]
+        public int MinCount { get; set; } = 1;
 
         /// <summary>Prefab to spawn from once `Initialize` has run.</summary>
         [JsonIgnore]
@@ -76,12 +82,12 @@ namespace BroMakerLib.Abilities
         private static readonly Dictionary<string, Projectile> clonedPrefabs = new Dictionary<string, Projectile>();
 
         /// <summary>Resolves the prefab to spawn from, baking any `damage` or `sprite` override into a shared clone so the vanilla prefab is never mutated.</summary>
-        /// <param name="owner">Bro the ability is attached to, whose folder `sprite` is resolved against.</param>
+        /// <param name="ability">Ability the config belongs to, already attached to its bro.</param>
         /// <param name="fallbackPrefab">Prefab to use when `name` is unset, for abilities whose projectile isn't in the vanilla name registry.</param>
-        public void Initialize(BroBase owner, Projectile fallbackPrefab = null)
+        public void Initialize(AbilityBase ability, Projectile fallbackPrefab = null)
         {
-            CustomBroInfo info = (owner as ICustomHero)?.Info;
-            string modPath = info?.path ?? string.Empty;
+            CustomBroInfo info = (ability.owner as ICustomHero)?.Info;
+            string broPath = info?.path ?? string.Empty;
             string broName = info?.name;
             string mod = info?.Mod?.Name;
 
@@ -138,7 +144,8 @@ namespace BroMakerLib.Abilities
                 return;
             }
 
-            string cacheKey = $"{resolvedPrefab.GetInstanceID()}|{damage}|{sprite ?? string.Empty}|{modPath}";
+            string spriteFolder = string.IsNullOrEmpty(sprite) ? null : BroMakerUtilities.FindFileFolder(broPath, ability.ModPath, sprite);
+            string cacheKey = $"{resolvedPrefab.GetInstanceID()}|{damage}|{(spriteFolder != null ? Path.Combine(spriteFolder, sprite) : string.Empty)}";
             Projectile cachedClone;
             if (clonedPrefabs.TryGetValue(cacheKey, out cachedClone) && cachedClone != null)
             {
@@ -151,11 +158,13 @@ namespace BroMakerLib.Abilities
             {
                 try
                 {
-                    texture = ResourcesController.LoadTexture(modPath, sprite);
+                    texture = ResourcesController.LoadTexture(spriteFolder, sprite);
                 }
                 catch (Exception ex)
                 {
-                    BMLogger.Warning($"Couldn't load projectile sprite '{sprite}', so the projectile keeps its own sprite", ex, mod, broName);
+                    string modPath = ability.ModPath;
+                    string searched = modPath != null && !File.Exists(Path.Combine(spriteFolder, sprite)) ? $" from the bro's folder or '{modPath}'" : string.Empty;
+                    BMLogger.Warning($"Couldn't load projectile sprite '{sprite}'{searched}, so the projectile keeps its own sprite", ex, mod, broName);
                 }
             }
             if (texture != null)

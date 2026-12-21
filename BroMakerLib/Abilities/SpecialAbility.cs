@@ -348,7 +348,7 @@ namespace BroMakerLib.Abilities
         /// True once the special state patches are in place, and false again once a later patch pass leaves one out; while false, an attached special ability keeps its state in
         /// the bro's own `usingSpecial`.
         /// </summary>
-        internal static bool SpecialStateActive { get; set; }
+        public static bool SpecialStateActive { get; internal set; }
 
         internal static readonly Dictionary<string, int[]> specialStateExpectedCounts = new Dictionary<string, int[]>();
         internal static List<string> specialStateFailures;

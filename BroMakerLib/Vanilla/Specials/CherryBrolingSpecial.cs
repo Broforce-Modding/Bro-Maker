@@ -81,7 +81,7 @@ namespace BroMakerLib.Vanilla.Specials
             ownerIsCherryBroling = owner is CherryBroling;
             TestVanDammeAnim sourceBro = HeroController.GetHeroPrefab(SourceBroType);
             CherryBroling cherry = sourceBro as CherryBroling;
-            projectile.Initialize(owner, cherry != null ? cherry.rocketGrenade : null);
+            projectile.Initialize(this, cherry != null ? cherry.rocketGrenade : null);
         }
 
         public override void PressSpecial()

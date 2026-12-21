@@ -254,8 +254,8 @@ namespace BroMakerLib.Vanilla.Specials
                 }
             }
 
-            martiniGrenade.Initialize(owner);
-            tearGasGrenade.Initialize(owner);
+            martiniGrenade.Initialize(this);
+            tearGasGrenade.Initialize(this);
 
             // On a Double Bro Seven bro the game's own Update fades out and stops the bro's own laser every frame.
             LineRenderer source = sourcePrefab != null ? sourcePrefab.laserLine : null;

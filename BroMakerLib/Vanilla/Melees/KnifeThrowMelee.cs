@@ -48,7 +48,7 @@ namespace BroMakerLib.Vanilla.Melees
         public override void Initialize(BroBase owner)
         {
             base.Initialize(owner);
-            projectile.Initialize(owner, GetKnifePrefab());
+            projectile.Initialize(this, GetKnifePrefab());
         }
 
         protected override void CacheSoundsFromPrefab()

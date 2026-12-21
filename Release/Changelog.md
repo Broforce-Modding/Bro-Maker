@@ -12,6 +12,7 @@
 - Added custom backgrounds for bro intro cutscenes.
 - Fixed bros on some vanilla presets failing to spawn or throwing errors.
 - Added support for setting special, melee, and passive abilities via JSON.
+- Added support for mods adding their own special, melee, and passive abilities.
 - Requires RocketLib 2.5.0.
 
 ## v2.6.2
