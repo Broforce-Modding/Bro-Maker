@@ -318,8 +318,7 @@ namespace BroMakerLib
             Type type = ResolvePreset(presets, name, askingMod, out ambiguous);
             if (type == null)
             {
-                BMLogger.Warning(
-                    ambiguous == null
+                BMLogger.Warning(ambiguous == null
                     ? $"{kind} preset '{name}' doesn't exist, so it was skipped. If it comes from another mod, that mod isn't installed or wasn't loaded."
                     : $"{kind} preset '{name}' was skipped because more than one mod has a preset of that name. Use one of these names instead: '{string.Join("', '", ambiguous.ToArray())}'.");
             }
