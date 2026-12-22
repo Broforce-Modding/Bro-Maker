@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BroMakerLib.Abilities;
+using BroMakerLib.CustomObjects;
 using BroMakerLib.CustomObjects.Bros;
 using BroMakerLib.Cutscenes;
 using BroMakerLib.Infos;
@@ -95,14 +96,14 @@ namespace BroMakerLib
 
             foreach (KeyValuePair<string, Type> kvp in PresetManager.GetAllHeroPresets())
             {
-                if (typeof(CustomHero).IsAssignableFrom(kvp.Value))
+                if (BroMakerStorage.GetModByAssembly(kvp.Value.Assembly) != null && typeof(ICustomHero).IsAssignableFrom(kvp.Value))
                 {
                     BroMakerStorage.GetStoredHeroByCustomHeroType(kvp.Value, out StoredHero stored);
                     using (BMLogger.Scope(stored?.mod?.Name, stored?.name))
                     {
                         try
                         {
-                            CustomHero bro = heroHolder.AddComponent(kvp.Value) as CustomHero;
+                            ICustomHero bro = (ICustomHero)heroHolder.AddComponent(kvp.Value);
                             bro.HarmonyPatches(harmony);
                             bro.RegisterCustomTriggers();
                         }
@@ -139,14 +140,14 @@ namespace BroMakerLib
             heroHolder.SetActive(false);
             foreach (KeyValuePair<string, Type> kvp in PresetManager.GetAllHeroPresets())
             {
-                if (typeof(CustomHero).IsAssignableFrom(kvp.Value))
+                if (BroMakerStorage.GetModByAssembly(kvp.Value.Assembly) != null && typeof(ICustomHero).IsAssignableFrom(kvp.Value))
                 {
                     BroMakerStorage.GetStoredHeroByCustomHeroType(kvp.Value, out StoredHero storedHero);
                     using (BMLogger.Scope(storedHero?.mod?.Name, storedHero?.name))
                     {
                         try
                         {
-                            CustomHero bro = heroHolder.AddComponent(kvp.Value) as CustomHero;
+                            ICustomHero bro = (ICustomHero)heroHolder.AddComponent(kvp.Value);
                             if (storedHero != null)
                             {
                                 bro.AssignDirectoryPaths(storedHero.GetInfo().path);

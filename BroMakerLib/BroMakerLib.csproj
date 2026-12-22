@@ -229,6 +229,7 @@
         <Compile Include="ModUI.cs"/>
         <Compile Include="Storages\BroMakerMod.cs"/>
         <Compile Include="Info.cs"/>
+        <Compile Include="CustomObjects\Bros\SwordAbilityHero.cs"/>
         <Compile Include="CustomObjects\Bros\SwordHero.cs"/>
         <Compile Include="Cutscenes\CustomCutsceneController.cs"/>
         <Compile Include="Cutscenes\CustomIntroCutscene.cs"/>
@@ -251,6 +252,7 @@
         <Compile Include="Menus\CustomBrosGridMenu.cs"/>
         <Compile Include="Menus\CustomBrosDetailMenu.cs"/>
         <Compile Include="ResourcesController.cs"/>
+        <Compile Include="CustomObjects\Bros\CustomAbilityHero.cs"/>
         <Compile Include="CustomObjects\Bros\CustomHero.cs"/>
         <Compile Include="Properties\AssemblyInfo.cs"/>
         <Compile Include="Storages\IStoredObject.cs"/>

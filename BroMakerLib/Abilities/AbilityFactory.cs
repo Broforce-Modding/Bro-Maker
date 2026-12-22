@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using BroMakerLib.Attributes;
 using BroMakerLib.CustomObjects;
 using BroMakerLib.Infos;
@@ -13,7 +14,7 @@ using Newtonsoft.Json.Linq;
 
 namespace BroMakerLib.Abilities
 {
-    /// <summary>Creates ability instances from JSON configuration.</summary>
+    /// <summary>Creates ability instances from JSON configuration or a preset name.</summary>
     public static class AbilityFactory
     {
         /// <summary>Instantiates a `SpecialAbility` from a JSON config containing a `"preset"` key.</summary>
@@ -32,15 +33,13 @@ namespace BroMakerLib.Abilities
                 return null;
             }
 
-            Type type = PresetManager.ResolvePresetOrWarn(PresetManager.specialPresets, "Special", presetName, (owner as ICustomHero)?.Info?.Mod);
-            if (type == null)
-            {
-                return null;
-            }
-
             try
             {
-                SpecialAbility ability = (SpecialAbility)Activator.CreateInstance(type);
+                SpecialAbility ability = CreatePreset<SpecialAbility>(PresetManager.specialPresets, "Special", presetName, (owner as ICustomHero)?.Info?.Mod);
+                if (ability == null)
+                {
+                    return null;
+                }
                 ApplyJsonOverrides(ability, configObject, owner);
                 ability.Initialize(owner);
                 return ability;
@@ -68,15 +67,13 @@ namespace BroMakerLib.Abilities
                 return null;
             }
 
-            Type type = PresetManager.ResolvePresetOrWarn(PresetManager.meleePresets, "Melee", presetName, (owner as ICustomHero)?.Info?.Mod);
-            if (type == null)
-            {
-                return null;
-            }
-
             try
             {
-                MeleeAbility ability = (MeleeAbility)Activator.CreateInstance(type);
+                MeleeAbility ability = CreatePreset<MeleeAbility>(PresetManager.meleePresets, "Melee", presetName, (owner as ICustomHero)?.Info?.Mod);
+                if (ability == null)
+                {
+                    return null;
+                }
                 ApplyJsonOverrides(ability, configObject, owner);
                 ability.Initialize(owner);
                 return ability;
@@ -141,15 +138,14 @@ namespace BroMakerLib.Abilities
                     allowConflict = (bool)allowConflictToken;
                 }
 
-                Type type = PresetManager.ResolvePresetOrWarn(PresetManager.passivePresets, "Passive", presetName, (owner as ICustomHero)?.Info?.Mod);
-                if (type == null)
-                {
-                    continue;
-                }
                 PassiveAbility ability;
                 try
                 {
-                    ability = (PassiveAbility)Activator.CreateInstance(type);
+                    ability = CreatePreset<PassiveAbility>(PresetManager.passivePresets, "Passive", presetName, (owner as ICustomHero)?.Info?.Mod);
+                    if (ability == null)
+                    {
+                        continue;
+                    }
                     ApplyJsonOverrides(ability, config, owner);
                     ability.Initialize(owner);
                     if (ability.IsRedundant)
@@ -248,6 +244,42 @@ namespace BroMakerLib.Abilities
             return result;
         }
 
+        /// <summary>
+        /// Constructs the special preset named `preset` without initializing it, so its fields may be set before the bro's `SetSpecialAbility` initializes it, a bare name
+        /// resolving for the mod whose code makes the call and another mod's preset taking the `ModName:PresetName` form.
+        /// </summary>
+        /// <returns>The ability, or null when the name resolves to no special preset.</returns>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static SpecialAbility CreateSpecial(string preset, BroBase owner)
+        {
+            return CreatePreset<SpecialAbility>(PresetManager.specialPresets, "Special", preset,
+                BroMakerStorage.GetModByAssembly(Assembly.GetCallingAssembly()) ?? (owner as ICustomHero)?.Info?.Mod);
+        }
+
+        /// <summary>
+        /// Constructs the melee preset named `preset` without initializing it, so its fields may be set before the bro's `SetMeleeAbility` initializes it, a bare name resolving
+        /// for the mod whose code makes the call and another mod's preset taking the `ModName:PresetName` form.
+        /// </summary>
+        /// <returns>The ability, or null when the name resolves to no melee preset.</returns>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static MeleeAbility CreateMelee(string preset, BroBase owner)
+        {
+            return CreatePreset<MeleeAbility>(PresetManager.meleePresets, "Melee", preset,
+                BroMakerStorage.GetModByAssembly(Assembly.GetCallingAssembly()) ?? (owner as ICustomHero)?.Info?.Mod);
+        }
+
+        /// <summary>
+        /// Constructs the passive preset named `preset` without initializing it, so its fields may be set before the bro's `AddPassive` initializes it, a bare name resolving for
+        /// the mod whose code makes the call and another mod's preset taking the `ModName:PresetName` form.
+        /// </summary>
+        /// <returns>The ability, or null when the name resolves to no passive preset.</returns>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static PassiveAbility CreatePassive(string preset, BroBase owner)
+        {
+            return CreatePreset<PassiveAbility>(PresetManager.passivePresets, "Passive", preset,
+                BroMakerStorage.GetModByAssembly(Assembly.GetCallingAssembly()) ?? (owner as ICustomHero)?.Info?.Mod);
+        }
+
         internal static bool HasAbilityConfig(JToken config)
         {
             if (config == null || config.Type == JTokenType.Null)
@@ -298,6 +330,16 @@ namespace BroMakerLib.Abilities
         private static string GetExampleName(JToken token)
         {
             return token.Type == JTokenType.String ? (string)token : "PresetName";
+        }
+
+        private static T CreatePreset<T>(Dictionary<string, Type> presets, string kind, string presetName, BroMakerMod askingMod) where T : AbilityBase
+        {
+            Type type = PresetManager.ResolvePresetOrWarn(presets, kind, presetName, askingMod);
+            if (type == null)
+            {
+                return null;
+            }
+            return (T)Activator.CreateInstance(type);
         }
 
         private static IEnumerable<KeyValuePair<string, Type>> GetConflictingPresets(Type type, params ConflictScope[] scopes)

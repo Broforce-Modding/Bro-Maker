@@ -135,6 +135,7 @@ namespace BroMakerLib.CustomObjects.Bros
                 Info.BeforeAwake(this);
                 // The game's Awake resets maxFallSpeed to this once the bro has its parachute.
                 originalMaxFallSpeed = maxFallSpeed;
+                CreateAbilities();
                 base.Awake();
                 this.SetSprites();
                 Info.AfterAwake(this);
@@ -484,51 +485,40 @@ namespace BroMakerLib.CustomObjects.Bros
                 baseHeroType = LoadHero.GetBaseHeroTypeOfPreset(GetType());
             }
 
-            soundHolder = Instantiate(HeroController.GetHeroPrefab(baseHeroType).soundHolder);
-            soundHolder.gameObject.SetActive(false);
-            soundHolder.gameObject.name = "SoundHolder " + name;
-            DontDestroyOnLoad(soundHolder);
+            BroBase baseHero = HeroController.GetHeroPrefab(baseHeroType) as BroBase;
+            soundHolder = CopySoundHolder(baseHero.soundHolder, "SoundHolder " + name);
 
-            if (SoundHolderVoiceType == SoundHolderVoiceTypes.None)
+            SoundHolderVoice voice;
+            switch (SoundHolderVoiceType)
             {
-                soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(baseHeroType) as BroBase).soundHolderVoice);
+                case SoundHolderVoiceTypes.MaleDeep:
+                    voice = (HeroController.GetHeroPrefab(HeroType.Rambro) as BroBase).soundHolderVoice;
+                    break;
+                case SoundHolderVoiceTypes.MaleLight:
+                    voice = (HeroController.GetHeroPrefab(HeroType.McBrover) as BroBase).soundHolderVoice;
+                    break;
+                case SoundHolderVoiceTypes.MaleRough:
+                    voice = (HeroController.GetHeroPrefab(HeroType.SnakeBroSkin) as BroBase).soundHolderVoice;
+                    break;
+                case SoundHolderVoiceTypes.MaleFlyInsect:
+                    voice = (HeroController.GetHeroPrefab(HeroType.BrondleFly) as BroBase).soundHolderVoice;
+                    break;
+                case SoundHolderVoiceTypes.Female:
+                    voice = (HeroController.GetHeroPrefab(HeroType.EllenRipbro) as BroBase).soundHolderVoice;
+                    break;
+                case SoundHolderVoiceTypes.ChevBrolios:
+                    voice = (HeroController.GetHeroPrefab(HeroType.ChevBrolios) as ChevBrolios).arousedVoiceHolder;
+                    break;
+                case SoundHolderVoiceTypes.ChevBroliosDrowsy:
+                    voice = (HeroController.GetHeroPrefab(HeroType.ChevBrolios) as ChevBrolios).drowsyVoiceHolder;
+                    break;
+                default:
+                    voice = baseHero.soundHolderVoice;
+                    break;
             }
-            else
-            {
-                switch (SoundHolderVoiceType)
-                {
-                    case SoundHolderVoiceTypes.MaleDeep:
-                        soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(HeroType.Rambro) as BroBase).soundHolderVoice);
-                        break;
-                    case SoundHolderVoiceTypes.MaleLight:
-                        soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(HeroType.McBrover) as BroBase).soundHolderVoice);
-                        break;
-                    case SoundHolderVoiceTypes.MaleRough:
-                        soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(HeroType.SnakeBroSkin) as BroBase).soundHolderVoice);
-                        break;
-                    case SoundHolderVoiceTypes.MaleFlyInsect:
-                        soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(HeroType.BrondleFly) as BroBase).soundHolderVoice);
-                        break;
-                    case SoundHolderVoiceTypes.Female:
-                        soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(HeroType.EllenRipbro) as BroBase).soundHolderVoice);
-                        break;
-                    case SoundHolderVoiceTypes.ChevBrolios:
-                        soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(HeroType.ChevBrolios) as ChevBrolios).arousedVoiceHolder);
-                        break;
-                    case SoundHolderVoiceTypes.ChevBroliosDrowsy:
-                        soundHolderVoice = Instantiate((HeroController.GetHeroPrefab(HeroType.ChevBrolios) as ChevBrolios).drowsyVoiceHolder);
-                        break;
-                }
-            }
+            soundHolderVoice = CopySoundHolder(voice, "SoundHolderVoice " + name);
 
-            soundHolderVoice.gameObject.SetActive(false);
-            soundHolderVoice.gameObject.name = "SoundHolderVoice " + name;
-            DontDestroyOnLoad(soundHolderVoice);
-
-            soundHolderFootSteps = Instantiate(HeroController.GetHeroPrefab(baseHeroType).soundHolderFootSteps);
-            soundHolderFootSteps.gameObject.SetActive(false);
-            soundHolderFootSteps.gameObject.name = "SoundHolderFootSteps " + name;
-            DontDestroyOnLoad(soundHolderFootSteps);
+            soundHolderFootSteps = CopySoundHolder(baseHero.soundHolderFootSteps, "SoundHolderFootSteps " + name);
 
             AssignDirectoryPaths(LoadHero.currentInfo.path);
             try
@@ -556,17 +546,34 @@ namespace BroMakerLib.CustomObjects.Bros
             {
                 unusedConfigs.Add("'passives'");
             }
-            if (unusedConfigs.Count > 0)
+            if (unusedConfigs.Count > 0 && !(this is IAbilityOwner))
             {
                 BMLogger.Warning(
                     $"The {string.Join(", ", unusedConfigs.ToArray())} ability config of '{Info.name}' is ignored because its characterPreset '{Info.CharacterPreset}' doesn't support abilities. " +
-                    $"Use a vanilla preset as its characterPreset to use it");
+                    $"Use CustomAbilityHero, SwordAbilityHero or a vanilla preset as its characterPreset, or as the base of its class, to use it");
             }
 
             // Setup CustomHero from original bro component and destroy it
             this.SetupCustomHero();
 
             AfterPrefabSetup();
+        }
+
+        internal virtual void CreateAbilities()
+        {
+        }
+
+        internal static T CopySoundHolder<T>(T holder, string name) where T : Component
+        {
+            if (holder == null)
+            {
+                return null;
+            }
+            T copy = Instantiate(holder);
+            copy.gameObject.SetActive(false);
+            copy.gameObject.name = name;
+            DontDestroyOnLoad(copy);
+            return copy;
         }
 
         /// <summary>Sets up the DirectoryPath, SoundPath, and ProjectilePath variables.</summary>
@@ -863,92 +870,7 @@ namespace BroMakerLib.CustomObjects.Bros
         /// </remarks>
         public virtual void LoadSettings()
         {
-            Type type = GetType();
-
-            // Cache the directory path for this type
-            _typeDirectoryCache[type] = DirectoryPath;
-
-            if (!HasSaveableFields(type))
-            {
-                return;
-            }
-
-            string configPath = GetBroConfigPath(type);
-            string fileName = Path.Combine(configPath, $"{type.Name}_settings.json");
-            if (!File.Exists(fileName))
-            {
-                return;
-            }
-
-            try
-            {
-                string json = File.ReadAllText(fileName);
-                Dictionary<string, object> data = JsonConvert.DeserializeObject<Dictionary<string, object>>(json);
-
-                if (data == null)
-                {
-                    return;
-                }
-
-                List<MemberInfo> saveableMembers = GetSaveableMembers(type);
-
-                foreach (MemberInfo member in saveableMembers)
-                {
-                    SaveableSettingAttribute attr;
-                    string key;
-
-                    if (member is FieldInfo)
-                    {
-                        FieldInfo field = (FieldInfo)member;
-                        attr = (SaveableSettingAttribute)field.GetCustomAttributes(typeof(SaveableSettingAttribute), false).FirstOrDefault();
-                        key = attr?.Name ?? field.Name;
-
-                        if (data.ContainsKey(key))
-                        {
-                            try
-                            {
-                                object value = data[key];
-                                object convertedValue = ConvertValue(value, field.FieldType);
-                                field.SetValue(null, convertedValue);
-                            }
-                            catch (Exception ex)
-                            {
-                                BroMakerStorage.GetStoredHeroByCustomHeroType(type, out StoredHero stored);
-                                BMLogger.Error($"Error loading setting '{key}'", ex, stored?.mod?.Name, stored?.name);
-                            }
-                        }
-                    }
-                    else if (member is PropertyInfo)
-                    {
-                        PropertyInfo property = (PropertyInfo)member;
-                        if (property.CanWrite)
-                        {
-                            attr = (SaveableSettingAttribute)property.GetCustomAttributes(typeof(SaveableSettingAttribute), false).FirstOrDefault();
-                            key = attr?.Name ?? property.Name;
-
-                            if (data.ContainsKey(key))
-                            {
-                                try
-                                {
-                                    object value = data[key];
-                                    object convertedValue = ConvertValue(value, property.PropertyType);
-                                    property.SetValue(null, convertedValue, null);
-                                }
-                                catch (Exception ex)
-                                {
-                                    BroMakerStorage.GetStoredHeroByCustomHeroType(type, out StoredHero stored);
-                                    BMLogger.Error($"Error loading setting '{key}'", ex, stored?.mod?.Name, stored?.name);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                BroMakerStorage.GetStoredHeroByCustomHeroType(type, out StoredHero stored);
-                BMLogger.Error($"Error loading settings from {fileName}", ex, stored?.mod?.Name, stored?.name);
-            }
+            LoadSettings(GetType(), DirectoryPath);
         }
 
         /// <summary>Saves settings for a specific custom bro type without requiring an instance.</summary>
@@ -966,7 +888,7 @@ namespace BroMakerLib.CustomObjects.Bros
         /// </item>
         /// </list>
         /// </remarks>
-        public static void SaveSettings<T>() where T : CustomHero
+        public static void SaveSettings<T>() where T : ICustomHero
         {
             Type type = typeof(T);
 
@@ -1052,7 +974,7 @@ namespace BroMakerLib.CustomObjects.Bros
         /// </item>
         /// </list>
         /// </remarks>
-        public static void LoadSettings<T>() where T : CustomHero
+        public static void LoadSettings<T>() where T : ICustomHero
         {
             Type type = typeof(T);
 
@@ -1072,9 +994,20 @@ namespace BroMakerLib.CustomObjects.Bros
                     BMLogger.Error($"Settings for custom bro {type.Name} were not loaded because its folder is unknown", mod: storedHero.mod?.Name, bro: storedHero.name);
                     return;
                 }
-
-                _typeDirectoryCache[type] = directoryPath;
             }
+
+            LoadSettings(type, directoryPath);
+        }
+
+        internal static void LoadSettings(Type type, string directoryPath)
+        {
+            List<MemberInfo> saveableMembers = GetSaveableMembers(type);
+            if (saveableMembers.Count == 0)
+            {
+                return;
+            }
+
+            _typeDirectoryCache[type] = directoryPath;
 
             string configPath = GetBroConfigPath(type);
             string fileName = Path.Combine(configPath, $"{type.Name}_settings.json");
@@ -1092,8 +1025,6 @@ namespace BroMakerLib.CustomObjects.Bros
                 {
                     return;
                 }
-
-                List<MemberInfo> saveableMembers = GetSaveableMembers(type);
 
                 foreach (MemberInfo member in saveableMembers)
                 {
@@ -1184,17 +1115,17 @@ namespace BroMakerLib.CustomObjects.Bros
                 Type type = kvp.Key;
                 List<MemberInfo> saveableMembers = kvp.Value;
 
+                // Skip if no saveable members
+                if (saveableMembers.Count == 0)
+                {
+                    continue;
+                }
+
                 // Skip if we don't have a directory path cached for this custom bro
                 if (!_typeDirectoryCache.TryGetValue(type, out _))
                 {
                     BroMakerStorage.GetStoredHeroByCustomHeroType(type, out StoredHero stored);
                     BMLogger.Warning($"Settings for custom bro {type.Name} were not saved because its folder is unknown", mod: stored?.mod?.Name, bro: stored?.name);
-                    continue;
-                }
-
-                // Skip if no saveable members
-                if (saveableMembers.Count == 0)
-                {
                     continue;
                 }
 

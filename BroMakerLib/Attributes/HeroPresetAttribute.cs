@@ -4,9 +4,16 @@ namespace BroMakerLib
 {
     public class HeroPresetAttribute : CustomObjectPresetAttribute
     {
-        public HeroType baseType = HeroType.Rambro;
+        public HeroType baseType;
 
-        public HeroPresetAttribute(string name, HeroType baseType = HeroType.Rambro) : base(name)
+        /// <summary>Registers the class as the hero preset `name`, on the vanilla prefab of the nearest base class whose `[HeroPreset]` names a `HeroType`.</summary>
+        public HeroPresetAttribute(string name) : base(name)
+        {
+            baseType = HeroType.None;
+        }
+
+        /// <summary>Registers the class as the hero preset `name`, on the vanilla prefab of `baseType`.</summary>
+        public HeroPresetAttribute(string name, HeroType baseType) : base(name)
         {
             if (baseType == HeroType.None || baseType == HeroType.Random || baseType == HeroType.TankBroTank || baseType == HeroType.Final)
             {

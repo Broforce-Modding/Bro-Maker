@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using BroMakerLib.CustomObjects;
 using BroMakerLib.CustomObjects.Bros;
 using BroMakerLib.Cutscenes;
 using BroMakerLib.Infos;
@@ -88,7 +89,7 @@ namespace BroMakerLib
         private static int _selectedCustomBrosIndex = -1;
         private static int _selectedModIndex = -1;
         private static StoredHero _selectedBro;
-        private static CustomHero _selectedHero;
+        private static MonoBehaviour _selectedHero;
         private static GameObject heroHolder;
         private static bool heroCreated = false;
         private static bool _uiOptionsFailed = false;
@@ -570,7 +571,7 @@ namespace BroMakerLib
                     {
                         throw new Exception($"'characterPreset': {preset} doesn't exist. Check if you have the preset installed or if there is a typo.");
                     }
-                    if (!typeof(CustomHero).IsAssignableFrom(presetType))
+                    if (BroMakerStorage.GetModByAssembly(presetType.Assembly) == null || !typeof(ICustomHero).IsAssignableFrom(presetType))
                     {
                         _selectedHero = null;
                         heroCreated = false;
@@ -582,9 +583,9 @@ namespace BroMakerLib
                         heroHolder.SetActive(false);
                         UnityEngine.Object.DontDestroyOnLoad(heroHolder);
                     }
-                    _selectedHero = heroHolder.AddComponent(presetType) as CustomHero;
-                    _selectedHero.AssignDirectoryPaths(_selectedBro.info.path);
-                    _selectedHero.LoadSettings();
+                    _selectedHero = (MonoBehaviour)heroHolder.AddComponent(presetType);
+                    ((ICustomHero)_selectedHero).AssignDirectoryPaths(_selectedBro.info.path);
+                    CustomHero.LoadSettings(presetType, _selectedBro.info.path);
                     _selectedHero.enabled = false;
                     heroCreated = true;
                 }
@@ -764,7 +765,7 @@ namespace BroMakerLib
                         EventType entryType = Event.current.type;
                         try
                         {
-                            _selectedHero.UIOptions();
+                            ((ICustomHero)_selectedHero).UIOptions();
                         }
                         catch (Exception ex)
                         {

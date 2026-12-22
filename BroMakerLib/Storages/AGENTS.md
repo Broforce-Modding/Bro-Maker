@@ -17,7 +17,7 @@ BroMaker loads every `*.mod.json` manifest under `BroMaker_Storage/`, recursivel
 
 - `CustomBros`: bro JSON paths relative to the manifest's folder (a missing file is dropped with a Warning), or inline bro objects. A mod with none loads.
 - `Assemblies`: the mod's DLLs (programmed bros, ability presets, parameters, Harmony patches). An empty entry or a missing file is skipped with a Warning.
-- `HasHarmonyPatch`: without `true`, a DLL's `[HarmonyPatch]` classes are never applied, and nothing is logged. `CustomHero.HarmonyPatches(harmony)` gets BroMaker's own instance and doesn't need it.
+- `HasHarmonyPatch`: without `true`, a DLL's `[HarmonyPatch]` classes are never applied, and nothing is logged. A bro class's `HarmonyPatches(harmony)` gets BroMaker's own instance and doesn't need it.
 - An unnamed mod takes its folder's name.
 
 ## Compatibility

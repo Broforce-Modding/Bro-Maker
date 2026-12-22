@@ -38,4 +38,4 @@
 
 ## Order
 
-Parameters are read through `SetupCustomHero`, once per prefab in a `CustomHero`'s `PrefabSetup` and on every spawn at the start of a `*M` wrapper's `Awake`, which then applies `beforeAwake`, then creates its abilities (an ability's `Initialize(owner)` already sees the `beforeAwake` values), then calls `base.Awake()`. The order is `beforeAwake` → abilities → `base.Awake` → sprites → `afterAwake` → `beforeStart` → `base.Start` → `afterStart`; a `CustomHero` has the same order without the abilities step.
+Parameters are read through `SetupCustomHero`, once per prefab in a `CustomHero`'s `PrefabSetup` and on every spawn at the start of a `*M` wrapper's `Awake`. `Awake` applies `beforeAwake`, then creates a host's abilities (an ability's `Initialize(owner)` already sees the `beforeAwake` values), then calls `base.Awake()`. The order is `beforeAwake` → abilities → `base.Awake` → sprites → `afterAwake` → `beforeStart` → `base.Start` → `afterStart`. A bro that hosts no abilities skips the abilities step.

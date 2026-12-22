@@ -54,7 +54,8 @@ namespace BroMakerLib.Abilities
                 string kind = this is SpecialAbility ? "Special" : this is MeleeAbility ? "Melee" : this is PassiveAbility ? "Passive" : "Ability";
                 string preset = ((CustomObjectPresetAttribute)System.Attribute.GetCustomAttribute(GetType(), typeof(CustomObjectPresetAttribute)))?.name ?? GetType().Name;
                 string bro = (owner as ICustomHero)?.Info?.name ?? owner.name;
-                BMLogger.Error($"{kind} preset '{preset}' won't work on '{bro}' because that bro doesn't support abilities. Use a vanilla preset as its characterPreset");
+                BMLogger.Error(
+                    $"{kind} preset '{preset}' won't work on '{bro}' because that bro doesn't support abilities. Use CustomAbilityHero, SwordAbilityHero or a vanilla preset as its characterPreset, or as the base of its class");
             }
         }
 

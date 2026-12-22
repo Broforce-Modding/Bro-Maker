@@ -6,8 +6,8 @@ A BroMakerLib feature is added, kept or removed on whether it is useful for writ
 
 What a BroMakerLib change breaks is a different question: settle it by searching the repos that build on BroMakerLib ([BroforceMods](https://github.com/alexneargarder/BroforceMods), [CustomBros](https://github.com/Gorzontrok/CustomBros), [VojkanBroforceMods](https://github.com/VojkanSE87/BroforceMods), and the `Bro Template` and `JSON Bro Template` in [Broforce-Templates](https://github.com/Broforce-Modding/Broforce-Templates)), never by supposing a mod that isn't among them. Also run `make compat-check`, which names the published Thunderstore mods the build breaks, including breaks a source search misses: an added optional parameter, a changed return type or a field turned property can compile from source but leave a DLL built before it referencing a member that no longer exists.
 
-- A programmed bro derives from `CustomHero` (gun) or `SwordHero` (melee) and is registered with `[HeroPreset]`.
-- A bro JSON's `CharacterPreset` names a hero preset. Only the vanilla presets' `*M` wrappers and classes derived from them host abilities (the JSON's `special` / `melee` / `passives`); `CustomHero` and `SwordHero` ignore those blocks.
+- A programmed bro derives from `CustomHero` (gun) or `SwordHero` (melee) and is registered with `[HeroPreset]`. One that hosts abilities derives from `CustomAbilityHero` or `SwordAbilityHero` instead, or from a vanilla `*M` wrapper to keep a vanilla bro's own class.
+- A bro JSON's `CharacterPreset` names a hero preset. Only the vanilla presets' `*M` wrappers, `CustomAbilityHero`, `SwordAbilityHero` and classes derived from them host abilities (the JSON's `special` / `melee` / `passives`). `CustomHero` and `SwordHero` ignore those blocks.
 - Use Harmony's Traverse (RocketLib's `GetFieldValue<T>` / `SetFieldValue` / `CallMethod`, or `Traverse.Create(...)`), not `GetField` / `GetMethod` + `Invoke`. Reflection on an ability's owner, instead of an `IAbilityOwner` member, is right only for a member used once at an event (a single read, write or call), private fields of one bro-specific class (behind the ability's cast check), methods specific to one bro, and public fields on a class `IAbilityOwner` doesn't cover; a raw accessor instead of Traverse only for IL emit, bulk member loops, stored `MethodInfo` tables, `AccessTools.Method` with an explicit type array when an argument may be null (Traverse types a null as `object` and can miss the overload), a field a subclass hides with `new` (Traverse on the instance finds the subclass's), and a per-frame path, which resolves a delegate once at setup and keeps it instead of looking the member up each frame (`AccessTools.FieldRefAccess` / `StaticFieldRefAccess`, `AccessTools.MethodDelegate`).
 
 ## Logging
@@ -45,13 +45,13 @@ These rules cover every C# file in the repo. No comment, XML docs included, carr
 - Concrete ability class: one sentence, source bro and ability type (`Nebro's airdash.`). Where a common inherited field (`animationRow`, `frameRate`, `triggerFrame` and the like) has a narrower effect on the class, on a bro of its source bro's class, or beside another ability, the summary also names it and what it drives there; a field the class declares documents its effect itself.
 - Shared ability base class: one sentence on the shared behavior plus a roster of bare class names: `Used by:` for the bros a concrete base serves as is, then `Extended by:` for the classes extending it; an abstract base has only `Extended by:`. A concrete base's sentence also names its fields as a concrete ability class does.
 - Ability-system base virtuals, abstract methods and properties: the implementer's contract (what to return, when it's called, defaults), never "override in subclasses".
-- No doc on members reimplementing vanilla or mirroring a vanilla member whose name they share (case aside), private fields, `[JsonIgnore]` state, or the generated dispatch overrides in the `*M` wrappers. A mirror under another name gets one naming the member it mirrors, and a hook override doing something the source bro doesn't gets one.
+- No doc on members reimplementing vanilla or mirroring a vanilla member whose name they share (case aside), private fields, `[JsonIgnore]` state, or the dispatch overrides of the `RambroM` template and the classes generated from it. A mirror under another name gets one naming the member it mirrors, and a hook override doing something the source bro doesn't gets one.
 - New public tunables extending vanilla: a short doc on the extension, even when the name is self-explanatory. Layout or index fields controlled by one `enable*` flag may rely on the flag's doc.
 - Attribute classes: what it declares and how the system responds, from the caller's side, with an `<example>` when composition on a realistic class is the point.
 - Other public API (factory methods, interfaces such as `IAbilityOwner`, info-class properties, helpers): one sentence on what the caller gets or what the field represents, no implementation detail, keeping caller contracts: mutation policy on returned collections, call order, thread safety (``Do not mutate the returned list directly; use the bro's `AddPassive`/`RemovePassive`/`ClearPassives` helpers.``).
 - Enums: a short `<summary>` on the type; per-value docs only where the name leaves the behavior unclear (`IssueSeverity { Error, Warning }` gets none).
 - No "Defaults to X": the initializer shows it.
-- Never name framework types a caller doesn't use directly (`AbilityFactory`, `PresetManager`) in user-facing attribute or class docs; describe the behavior from the caller's side.
+- Never name framework types a caller doesn't use directly (`PresetManager`) in user-facing attribute or class docs. Describe the behavior from the caller's side.
 - Of one operation's two forms, one carries the full summary and the other says "variant of X", optionally with an `<example>` of a materially different shape.
 - No parenthetical examples (`(e.g. ...)`, `(..., etc.)`, `(such as ...)`), except in error messages shown to mod authors and in a base-virtual `<summary>` where naming a stable subclass override clarifies the contract, preferring a pointer to a stable subclass list at the top of the file.
 - Tone: ability public fields, tunables, base virtuals and framework internals (factory, generator, wrappers, private helpers) are third person and terse ("Damage dealt per tick during a horizontal airdash."); the older bro-author API (`CustomHero`, `CustomProjectile`, `CustomGrenade`, `CustomSachelPack`) is second person, tutorial-style ("Set this to control how far your bro dashes.").
@@ -104,7 +104,7 @@ After changing RocketLib, rebuild it with `make -C ../RocketLib build` from this
 - `BroMakerLib/Abilities/AGENTS.md`: naming ability methods, adding a hook, the ability factory, mod abilities, the melee jump and restore contract, the special state patches.
 - `BroMakerLib/Attributes/AGENTS.md`: preset attributes, conflict declarations, `[Parameter]`.
 - `BroMakerLib/CustomObjects/AGENTS.md`: promoting members to `IAbilityOwner`.
-- `BroMakerLib/CustomObjects/Bros/AGENTS.md`: `CustomHero` lifecycle, update and custom-melee contracts, variants, settings, ability hosting.
+- `BroMakerLib/CustomObjects/Bros/AGENTS.md`: `CustomHero` lifecycle, update and custom-melee contracts, variants, settings, ability hosts, a vanilla wrapper as a bro's base.
 - `BroMakerLib/CustomObjects/Projectiles/AGENTS.md`: projectile prefabs, sprite auto-loading, pocketed specials, piercing and bosses.
 - `BroMakerLib/Cutscenes/AGENTS.md`: custom intro cutscenes and their JSON.
 - `BroMakerLib/Extensions/AGENTS.md`: hero logging extensions, `SetupCustomHero`.
@@ -113,5 +113,5 @@ After changing RocketLib, rebuild it with `make -C ../RocketLib build` from this
 - `BroMakerLib/Loggers/AGENTS.md`: `BMLogger` severities, scopes and mod/bro attribution, reporting one failure once, incompatible-mod errors, the issue collector.
 - `BroMakerLib/Storages/AGENTS.md`: mod format, compatibility and refusal, "Load anyway", registries.
 - `BroMakerLib/Unlocks/AGENTS.md`: unlock methods, rescue targets, persisted progress.
-- `BroMakerLib/Vanilla/Bros/AGENTS.md`: the `RambroM` template and generated wrappers, dispatch and passive priority.
-- `Scripts/AGENTS.md`: the wrapper generator and `vanilla-bros.json`.
+- `BroMakerLib/Vanilla/Bros/AGENTS.md`: the `RambroM` template, its lifecycle regions and the classes generated from it, dispatch and passive priority.
+- `Scripts/AGENTS.md`: the generator of the wrappers and ability hosts, and `vanilla-bros.json`.

@@ -441,13 +441,16 @@ namespace BroMakerLib.Loaders
 
         public static HeroType GetBaseHeroTypeOfPreset(Type type)
         {
-            object[] attributes = type.GetCustomAttributes(typeof(HeroPresetAttribute), true);
-            if (attributes.IsNotNullOrEmpty())
+            for (Type current = type; current != null; current = current.BaseType)
             {
-                return attributes[0].As<HeroPresetAttribute>().baseType;
+                HeroPresetAttribute preset = (HeroPresetAttribute)Attribute.GetCustomAttribute(current, typeof(HeroPresetAttribute), false);
+                if (preset != null && preset.baseType != HeroType.None)
+                {
+                    return preset.baseType;
+                }
             }
             throw new NotImplementedException(
-                $"Type {type.FullName} is not registered as a bro preset, it must include the [HeroPreset] attribute to be used as a CharacterPreset.");
+                $"Type {type.FullName} has no HeroType for its prefab: it or a base class must carry a [HeroPreset] naming one to be used as a CharacterPreset.");
         }
 
         private static GameObject CreateOriginal(HeroType heroType, Type type)

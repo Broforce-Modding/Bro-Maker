@@ -15,6 +15,27 @@ REQUIREMENTS = {
 
 RESYNC_STAGES = ("beforeStart", "afterStart")
 
+LIFECYCLE_START = "// GENERATOR:LIFECYCLE"
+LIFECYCLE_END = "// GENERATOR:LIFECYCLE_END"
+
+INHERITED_REPLACEMENTS = (
+    ("        private void CreateAbilities()", "        internal override void CreateAbilities()"),
+    (
+        "            base.SetGunPosition(xOffset + CurrentGunSpriteOffset.x, yOffset + CurrentGunSpriteOffset.y);",
+        "            base.SetGunPosition(xOffset, yOffset);",
+    ),
+)
+INHERITED_DROPPED_USINGS = ("System", "System.IO", "BroMakerLib.Infos", "BroMakerLib.Loaders", "BroMakerLib.Storages", "HarmonyLib")
+INHERITED_START = """        protected override void Start()
+        {
+            if (useCustomMelee && meleeAbility != null)
+            {
+                this.LogWarning($"The melee ability of '{Info.name}' was dropped because its class sets useCustomMelee, so it keeps its own melee");
+                SetMeleeAbility(null);
+            }
+            base.Start();
+        }"""
+
 
 def guarded(indent, condition, statement):
     return [f"{indent}if ({condition})", f"{indent}{{", f"{indent}    {statement}", f"{indent}}}"]
@@ -44,12 +65,64 @@ def replace_marker_block(result, marker, body, indent):
     return re.sub(rf"{indent}// GENERATOR:{marker}\n{indent}// GENERATOR:{marker}_END\n", "", result)
 
 
-def generate_bro(template, bro):
+def remove_lifecycle_regions(text, keep_body):
+    # Each removal also takes a blank line it leaves doubled, or against a brace or region line, as cleanup lays them out.
+    lines = text.split("\n")
+
+    def remove(start, end):
+        del lines[start : end + 1]
+        before = lines[start - 1].strip()
+        after = lines[start].strip()
+        if before == "" and (after == "" or after in ("}", "#endregion")):
+            del lines[start - 1]
+        elif after == "" and (before == "{" or before.startswith("#region")):
+            del lines[start]
+
+    while any(line.strip() == LIFECYCLE_START for line in lines):
+        start = next(i for i, line in enumerate(lines) if line.strip() == LIFECYCLE_START)
+        end = next(i for i in range(start, len(lines)) if lines[i].strip() == LIFECYCLE_END)
+        if keep_body:
+            remove(end, end)
+            remove(start, start)
+        else:
+            remove(start, end)
+    return "\n".join(lines)
+
+
+def generate_bro(template, bro, namespace):
     result = template
+    inherits = bro.get("inheritsLifecycle", False)
+
+    if inherits:
+        for key in ("nullFixes", "postSpriteFixes", "cacheResyncs"):
+            if bro.get(key):
+                sys.exit(f"{bro['className']}: 'inheritsLifecycle' entries take no '{key}'")
+        result = replace_marker_block(result, "INHERITED_START", INHERITED_START, "        ")
+        result = remove_lifecycle_regions(result, keep_body=False)
+        for old, new in INHERITED_REPLACEMENTS:
+            if old not in result:
+                sys.exit(f"{bro['className']}: the template has no line '{old.strip()}'")
+            result = result.replace(old, new)
+        interfaces = "IAbilityOwner"
+    else:
+        result = remove_lifecycle_regions(result, keep_body=True)
+        result = replace_marker_block(result, "INHERITED_START", "", "        ")
+        interfaces = "ICustomHero, IAbilityOwner"
+
+    dropped = INHERITED_DROPPED_USINGS if inherits else ()
+
+    def keep_using(match):
+        name = match.group(1)
+        if name in dropped or namespace == name or namespace.startswith(name + "."):
+            return ""
+        return match.group(0)
+
+    result = re.sub(r"^using ([\w.]+);\n", keep_using, result, flags=re.MULTILINE)
+    result = re.sub(r"^namespace .+$", f"namespace {namespace}", result, count=1, flags=re.MULTILINE)
 
     result = re.sub(
         r"public class RambroM : Rambro, ICustomHero, IAbilityOwner",
-        f"public class {bro['className']} : {bro['baseClass']}, ICustomHero, IAbilityOwner",
+        f"public class {bro['className']} : {bro['baseClass']}, {interfaces}",
         result,
     )
 
@@ -158,21 +231,15 @@ def main():
         config = json.load(f)
     with open(os.path.join(SCRIPT_DIR, config["templateFile"]), "r") as f:
         template = f.read()
-    output_dir = os.path.join(SCRIPT_DIR, config["outputDirectory"])
 
-    os.makedirs(output_dir, exist_ok=True)
-
-    generated = 0
     for bro in config["bros"]:
-        output_path = os.path.join(output_dir, f"{bro['className']}.cs")
-        content = generate_bro(template, bro)
-
-        with open(output_path, "w") as f:
+        output_dir = os.path.join(SCRIPT_DIR, bro.get("outputDirectory", config["outputDirectory"]))
+        os.makedirs(output_dir, exist_ok=True)
+        content = generate_bro(template, bro, bro.get("namespace", config["namespace"]))
+        with open(os.path.join(output_dir, f"{bro['className']}.cs"), "w") as f:
             f.write(content)
 
-        generated += 1
-
-    print(f"Generated {generated} vanilla bro wrapper classes in {output_dir}")
+    print(f"Generated {len(config['bros'])} classes from {config['templateFile']}")
 
 
 if __name__ == "__main__":

@@ -2,11 +2,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using BroMakerLib.Abilities;
 using BroMakerLib.CustomObjects;
+using BroMakerLib.CustomObjects.Bros;
 using BroMakerLib.Extensions;
 using BroMakerLib.Infos;
 using BroMakerLib.Loaders;
+using BroMakerLib.Storages;
+using HarmonyLib;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -23,6 +27,19 @@ namespace BroMakerLib.Vanilla.Bros
         [JsonIgnore] public Vector2 CurrentSpecialMaterialOffset { get; set; }
         [JsonIgnore] public float CurrentSpecialMaterialSpacing { get; set; }
         [JsonIgnore] public Material CurrentFirstAvatar { get; set; }
+
+        /// <summary>The folder holding the bro's JSON file.</summary>
+        public string DirectoryPath => _directoryPath;
+
+        /// <summary>The `sounds` folder inside `DirectoryPath`.</summary>
+        public string SoundPath => _soundPath;
+
+        /// <summary>The `projectiles` folder inside `DirectoryPath`.</summary>
+        public string ProjectilePath => _projectilePath;
+
+        [SerializeField] private string _directoryPath;
+        [SerializeField] private string _soundPath;
+        [SerializeField] private string _projectilePath;
 
         [JsonIgnore] public SpecialAbility specialAbility;
         [JsonIgnore] public MeleeAbility meleeAbility;
@@ -56,6 +73,18 @@ namespace BroMakerLib.Vanilla.Bros
             }
         }
 
+        private void CreateAbilities()
+        {
+            specialAbility = AbilityFactory.CreateSpecial(Info.special, this);
+            meleeAbility = AbilityFactory.CreateMelee(Info.melee, this);
+            passives = AbilityFactory.CreatePassives(Info.passives, this);
+            if (meleeAbility != null)
+            {
+                meleeType = meleeAbility.meleeType;
+            }
+            RebuildAbilitiesArray();
+        }
+
         #region ICustomHero Setup
         void ICustomHero.PrefabSetup()
         {
@@ -74,6 +103,62 @@ namespace BroMakerLib.Vanilla.Bros
             hoverDuration = 2.2f;
             liftOffBlastFlameWall = (HeroController.GetHeroPrefab(HeroType.DoubleBroSeven) as DoubleBroSeven).liftOffBlastFlameWall;
             specialGrenade = HeroController.GetHeroPrefab(HeroType.TheBrocketeer).specialGrenade;
+
+            BeforePrefabSetup();
+            if (BroMakerStorage.GetModByAssembly(GetType().Assembly) != null)
+            {
+                soundHolder = CustomHero.CopySoundHolder(soundHolder, "SoundHolder " + name);
+                soundHolderVoice = CustomHero.CopySoundHolder(soundHolderVoice, "SoundHolderVoice " + name);
+                soundHolderFootSteps = CustomHero.CopySoundHolder(soundHolderFootSteps, "SoundHolderFootSteps " + name);
+            }
+            AssignDirectoryPaths(LoadHero.currentInfo.path);
+            CustomHero.LoadSettings(GetType(), LoadHero.currentInfo.path);
+            Character = this;
+            Info = LoadHero.currentInfo;
+            AfterPrefabSetup();
+        }
+
+        /// <summary>Called once per prefab, after the vanilla bro's fields are copied and before a mod class's sound holders are copied.</summary>
+        public virtual void BeforePrefabSetup()
+        {
+        }
+
+        /// <summary>Called once per prefab at the end of its setup, with paths, settings, `Character` and `Info` set and a mod class's own sound holders in place.</summary>
+        public virtual void AfterPrefabSetup()
+        {
+        }
+
+        /// <summary>Stores the bro's JSON folder behind the three path properties, called at prefab setup and before `PreloadAssets` and `UIOptions`.</summary>
+        public virtual void AssignDirectoryPaths(string directoryPath)
+        {
+            _directoryPath = directoryPath;
+            _soundPath = Path.Combine(directoryPath, "sounds");
+            _projectilePath = Path.Combine(directoryPath, "projectiles");
+        }
+
+        /// <summary>Called on each GUI pass while the bro is selected in the Custom Bros tab, on an instance that never spawns, to draw its options.</summary>
+        public virtual void UIOptions()
+        {
+        }
+
+        /// <summary>Called once at startup, on an instance that never spawns, with BroMaker's Harmony instance to apply the bro's own patches.</summary>
+        public virtual void HarmonyPatches(Harmony harmony)
+        {
+        }
+
+        /// <summary>Called once at startup, on an instance that never spawns, to register the bro's actions with RocketLib's custom triggers.</summary>
+        public virtual void RegisterCustomTriggers()
+        {
+        }
+
+        /// <summary>Called once at startup, on an instance that never spawns and after `AssignDirectoryPaths`, to preload the bro's assets.</summary>
+        public virtual void PreloadAssets()
+        {
+        }
+
+        /// <summary>Called at each spawn once the bro's sprites are set, to set up any other sprite it shows from the start.</summary>
+        public virtual void SetupAdditionalSprites()
+        {
         }
         #endregion
 
@@ -83,14 +168,7 @@ namespace BroMakerLib.Vanilla.Bros
             try
             {
                 this.StandardBeforeAwake();
-                specialAbility = AbilityFactory.CreateSpecial(Info.special, this);
-                meleeAbility = AbilityFactory.CreateMelee(Info.melee, this);
-                passives = AbilityFactory.CreatePassives(Info.passives, this);
-                if (meleeAbility != null)
-                {
-                    meleeType = meleeAbility.meleeType;
-                }
-                RebuildAbilitiesArray();
+                CreateAbilities();
 
                 base.Awake();
                 this.StandardAfterAwake();
@@ -150,6 +228,9 @@ namespace BroMakerLib.Vanilla.Bros
         #endregion
 
         #region IAbilityOwner
+        /// <summary>This bro as the `IAbilityOwner` its abilities act through.</summary>
+        protected IAbilityOwner AbilityOwner => this;
+
         SpecialAbility IAbilityOwner.SpecialAbility => specialAbility;
         MeleeAbility IAbilityOwner.MeleeAbility => meleeAbility;
         List<PassiveAbility> IAbilityOwner.Passives => passives;

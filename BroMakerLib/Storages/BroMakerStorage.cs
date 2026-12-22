@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Reflection;
-using BroMakerLib.CustomObjects.Bros;
+using BroMakerLib.CustomObjects;
 using BroMakerLib.Cutscenes;
 using BroMakerLib.Infos;
 using BroMakerLib.Loggers;
@@ -574,7 +574,7 @@ namespace BroMakerLib.Storages
             return _brosByName.TryGetValue(name, out hero);
         }
 
-        public static bool GetStoredHeroByCustomHeroType<T>(out StoredHero hero) where T : CustomHero
+        public static bool GetStoredHeroByCustomHeroType<T>(out StoredHero hero) where T : ICustomHero
         {
             return _brosByType.TryGetValue(typeof(T), out hero);
         }
@@ -583,7 +583,7 @@ namespace BroMakerLib.Storages
         {
             hero = null;
 
-            if (customHeroType == null || !typeof(CustomHero).IsAssignableFrom(customHeroType))
+            if (customHeroType == null || !typeof(ICustomHero).IsAssignableFrom(customHeroType))
             {
                 return false;
             }

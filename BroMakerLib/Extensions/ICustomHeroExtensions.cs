@@ -245,10 +245,7 @@ namespace BroMakerLib.Extensions
                 character.SetFieldValue("gunMaterial", gunMaterial);
             }
 
-            if (character is CustomHero customHero)
-            {
-                customHero.SetupAdditionalSprites();
-            }
+            bro.SetupAdditionalSprites();
         }
 
         /// <summary>

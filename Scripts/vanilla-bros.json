@@ -1,6 +1,7 @@
 {
     "templateFile": "../BroMakerLib/Vanilla/Bros/RambroM.cs",
     "outputDirectory": "../BroMakerLib/Vanilla/Bros/",
+    "namespace": "BroMakerLib.Vanilla.Bros",
     "bros": [
         {
             "presetName": "AshBrolliams",
@@ -353,6 +354,15 @@
             "heroType": "ColJamesBroddock"
         },
         {
+            "presetName": "CustomAbilityHero",
+            "className": "CustomAbilityHero",
+            "baseClass": "CustomHero",
+            "heroType": "Rambro",
+            "inheritsLifecycle": true,
+            "outputDirectory": "../BroMakerLib/CustomObjects/Bros/",
+            "namespace": "BroMakerLib.CustomObjects.Bros"
+        },
+        {
             "presetName": "DemolitionBro",
             "className": "DemolitionBroM",
             "baseClass": "DemolitionBro",
@@ -515,9 +525,9 @@
                     "type": "raw",
                     "code": [
                         "",
-                        "private static readonly HarmonyLib.AccessTools.FieldRef<Predabro, bool> selfDestructedRef = HarmonyLib.AccessTools.FieldRefAccess<Predabro, bool>(\"selfDestructed\");",
+                        "private static readonly AccessTools.FieldRef<Predabro, bool> selfDestructedRef = AccessTools.FieldRefAccess<Predabro, bool>(\"selfDestructed\");",
                         "",
-                        "private static readonly HarmonyLib.AccessTools.FieldRef<Predabro, bool> notConsideredDeadRef = HarmonyLib.AccessTools.FieldRefAccess<Predabro, bool>(\"notConsideredDead\");",
+                        "private static readonly AccessTools.FieldRef<Predabro, bool> notConsideredDeadRef = AccessTools.FieldRefAccess<Predabro, bool>(\"notConsideredDead\");",
                         "",
                         "public override void CheckDestroyed()",
                         "{",
@@ -554,6 +564,15 @@
             "className": "SnakeBroskinM",
             "baseClass": "SnakeBroskin",
             "heroType": "SnakeBroSkin"
+        },
+        {
+            "presetName": "SwordAbilityHero",
+            "className": "SwordAbilityHero",
+            "baseClass": "SwordHero",
+            "heroType": "Blade",
+            "inheritsLifecycle": true,
+            "outputDirectory": "../BroMakerLib/CustomObjects/Bros/",
+            "namespace": "BroMakerLib.CustomObjects.Bros"
         },
         {
             "presetName": "TankBro",

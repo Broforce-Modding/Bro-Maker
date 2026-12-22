@@ -1,11 +1,14 @@
 # Vanilla bro wrappers
 
-## RambroM and the generated wrappers
+## RambroM and the generated classes
 
-- `RambroM` is the template and the only wrapper edited by hand. Every other `*M` wrapper is generated from it by `python3 Scripts/generate_vanilla_bros.py`, keeps the generator's header line, and is committed with the template or config change that drove it.
+- `RambroM` is the template and the only wrapper edited by hand. Every other `*M` wrapper, and `CustomAbilityHero` and `SwordAbilityHero` in `BroMakerLib/CustomObjects/Bros/`, are generated from it by `python3 Scripts/generate_vanilla_bros.py`. Each keeps the generator's header line and is committed with the template or config change that drove it.
 - The generator rewrites `RambroM`'s class declaration, its `[HeroPreset]` line and the code between the `// GENERATOR:*` marker pairs by regex with no match check. Never remove a marker or reformat those two lines: a broken declaration match writes every wrapper declaring `RambroM`, a broken `[HeroPreset]` match registers every wrapper as the Rambro preset, and a broken marker pair silently drops every bro's code for that block.
-- Write the template as `make cleanup` leaves it (braced bodies, explicit types instead of `var`, `this.` only before an extension-method call or a member a same-named local shadows), with only the usings its own code needs, so the generated wrappers come out unchanged by `make cleanup`.
+- Put in a `// GENERATOR:LIFECYCLE` … `// GENERATOR:LIFECYCLE_END` region every template member `CustomHero` already declares or whose setup it already runs: the wrappers keep the region and `CustomAbilityHero` and `SwordAbilityHero` drop it. Every member outside one also lands in those two, over `CustomHero` and `SwordHero`.
+- Leave `// GENERATOR:INHERITED_START` … `// GENERATOR:INHERITED_START_END` empty: the generator fills it with those two classes' `Start` override and drops it from the wrappers.
+- Write the template as `make cleanup` leaves it (braced bodies, explicit types instead of `var`, `this.` only before an extension-method call or a member a same-named local shadows), with only the usings its own code needs, so the generated classes come out unchanged by `make cleanup`. A using only `LIFECYCLE` code needs also goes in the generator's `INHERITED_DROPPED_USINGS`.
 - `PrefabSetup` copies every field Unity serializes (public or `[SerializeField]`, references included) off the vanilla component on the cached prefab, so a wrapper needs no per-field copy unless that prefab is another bro's: then only the fields of the classes both share are copied, and `vanilla-bros.json`'s `nullFixes` set what it needs beyond them.
+- The template's public lifecycle members that `CustomHero` also declares serve a mod class deriving from a wrapper: keep their signatures and behavior matching `CustomHero`'s.
 - Per-bro behavior goes in an ability under `Vanilla/Specials/`, `Vanilla/Melees/` or `Vanilla/Passives/`. A per-bro fix to the wrapper's own code goes in a `vanilla-bros.json` list, never in hand-written wrapper code.
 
 ## Dispatch

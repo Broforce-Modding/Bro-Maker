@@ -1,10 +1,12 @@
 # Scripts
 
-`python3 Scripts/generate_vanilla_bros.py` writes the vanilla bro wrappers from the `RambroM` template and `vanilla-bros.json`. After changing either, regenerate, then build.
+`python3 Scripts/generate_vanilla_bros.py` writes the vanilla bro wrappers, `CustomAbilityHero` and `SwordAbilityHero` from the `RambroM` template and `vanilla-bros.json`. After changing either, regenerate, then build.
 
 ## vanilla-bros.json
 
-- `bros` stays sorted case-insensitively by `className` (`<BaseBro>M`). `heroType` can differ from `baseClass`; a bro with no `HeroType` of its own borrows another's prefab (`BroshipTrooper` takes `Rambro`'s) and sets the fields it needs in `nullFixes`.
+- `bros` stays sorted case-insensitively by `className` (`<BaseBro>M` for a wrapper). `heroType` can differ from `baseClass`. A bro with no `HeroType` of its own borrows another's prefab (`BroshipTrooper` takes `Rambro`'s) and sets the fields it needs in `nullFixes`.
+- An entry's `outputDirectory` and `namespace` override the top-level ones.
+- `inheritsLifecycle: true` makes an entry an ability host over a `CustomHero` class: it drops the template's `GENERATOR:LIFECYCLE` regions and implements only `IAbilityOwner`. Change the text only these entries get (the `Start` override, the rewritten lines, the dropped usings) in the generator's `INHERITED_*` constants, never per entry.
 - `nullFixes` emit into `PrefabSetup()`, run on the cached prefab after it copies the vanilla component's serialized fields.
 - `postSpriteFixes` emit at the end of `Awake()`'s `try`, after `StandardAfterAwake()`: the only point in `Awake()` where the custom sheet is on the renderer. They emit in config order, so a fix that depends on another is listed after it.
 - `cacheResyncs` emit into `Start()`, each entry by its required `stage`: `beforeStart` after `StandardBeforeStart()` and before `base.Start()`, `afterStart` after `StandardAfterStart()`. Use them to re-copy a value the bro's own `Awake` or `Start` cached before a `beforeStart` / `afterStart` override landed.
@@ -18,9 +20,9 @@
 `postSpriteFixes` take only `setValue` and `replaceIfVanilla`; every other list only `raw`. A wrong type in any list, or a `cacheResyncs` entry without a valid `stage`, stops the generator with an error.
 
 - `setValue` (`field`, `value`) assigns unguarded; use it only to keep a field coupled to another the bro's own `Awake` assigns.
-- `raw` (`code`): one line per string, emitted indented, inside the template's namespace with only its usings; write any other type the way `make cleanup` leaves it (`Loggers.BMLogger`, `System.Linq.Enumerable`). No prefab variable is in scope.
+- `raw` (`code`): one line per string, emitted indented, inside the entry's namespace with the template's usings: name a type of a namespace the template imports bare (`AccessTools`, not `HarmonyLib.AccessTools`), and any other type the way `make cleanup` leaves it (`Loggers.BMLogger`, `System.Linq.Enumerable`). No prefab variable is in scope.
 
-Write every `raw` line, every `setValue` `field` and `value`, and every `replaceIfVanilla` `value` as `make cleanup` leaves it; `git diff --stat -- BroMakerLib/Vanilla/Bros/` must stay empty after `make cleanup`.
+Write every `raw` line, every `setValue` `field` and `value`, and every `replaceIfVanilla` `value` as `make cleanup` leaves it. `git diff --stat -- BroMakerLib/Vanilla/Bros/ BroMakerLib/CustomObjects/Bros/CustomAbilityHero.cs BroMakerLib/CustomObjects/Bros/SwordAbilityHero.cs` must stay empty after `make cleanup`.
 
 ## Material caches
 
