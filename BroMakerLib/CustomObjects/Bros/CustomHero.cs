@@ -766,6 +766,7 @@ namespace BroMakerLib.CustomObjects.Bros
         private static readonly Dictionary<Type, bool> _hasSaveableFieldsCache = new Dictionary<Type, bool>();
         private static readonly Dictionary<Type, List<MemberInfo>> _saveableMembersCache = new Dictionary<Type, List<MemberInfo>>();
         private static readonly Dictionary<Type, string> _typeDirectoryCache = new Dictionary<Type, string>();
+        private static readonly HashSet<Type> _settingsLoadedTypes = new HashSet<Type>();
 
         /// <summary>Gets the config directory path for a custom bro type.</summary>
         /// <param name="broType">The custom bro type</param>
@@ -865,6 +866,9 @@ namespace BroMakerLib.CustomObjects.Bros
         /// </item>
         /// <item>
         /// <description>Uses cached custom bro information for better performance on subsequent calls</description>
+        /// </item>
+        /// <item>
+        /// <description>Reads the file only the first time your bro type's settings load in a game session, so later calls keep the current values</description>
         /// </item>
         /// </list>
         /// </remarks>
@@ -972,6 +976,9 @@ namespace BroMakerLib.CustomObjects.Bros
         /// <item>
         /// <description>Logs errors for individual fields that fail to load but continues with other fields</description>
         /// </item>
+        /// <item>
+        /// <description>Reads the file only the first time your bro type's settings load in a game session, so later calls keep the current values</description>
+        /// </item>
         /// </list>
         /// </remarks>
         public static void LoadSettings<T>() where T : ICustomHero
@@ -1008,6 +1015,11 @@ namespace BroMakerLib.CustomObjects.Bros
             }
 
             _typeDirectoryCache[type] = directoryPath;
+
+            if (!_settingsLoadedTypes.Add(type))
+            {
+                return;
+            }
 
             string configPath = GetBroConfigPath(type);
             string fileName = Path.Combine(configPath, $"{type.Name}_settings.json");

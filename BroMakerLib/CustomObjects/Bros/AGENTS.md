@@ -51,7 +51,7 @@ A variant property in `CustomBroInfo` is a list of one item (shared) or `Variant
 
 ## Settings
 
-On any `ICustomHero` type, `[CustomHero.SaveableSetting]` (or `[CustomHero.SaveableSetting("json_key")]`) persists a static field or property per bro type to `Config/BroMaker/Bros/<TypeName>/<TypeName>_settings.json` in the Unity Mod Manager folder. Settings load at the prefab setup of a `CustomHero` and of a wrapper bro.
+On any `ICustomHero` type, `[CustomHero.SaveableSetting]` (or `[CustomHero.SaveableSetting("json_key")]`) persists a static field or property per bro type to `Config/BroMaker/Bros/<TypeName>/<TypeName>_settings.json` in the Unity Mod Manager folder.
 
 ## Abilities
 
