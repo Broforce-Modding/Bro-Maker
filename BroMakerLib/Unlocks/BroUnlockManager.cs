@@ -538,6 +538,7 @@ namespace BroMakerLib.Unlocks
 
             if (anyNewBros)
             {
+                Settings.instance.Save(Main.mod);
                 SaveProgressData();
             }
         }
