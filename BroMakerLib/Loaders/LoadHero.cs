@@ -272,11 +272,11 @@ namespace BroMakerLib.Loaders
                 player.changingBroFromTrigger = true;
             }
 
-            WorkOutSpawnPosition(player, hero);
+            WorkOutSpawnPosition(player, hero, position);
         }
 
         // Rewritten to remove RPC calls
-        private static void WorkOutSpawnPosition(Player player, TestVanDammeAnim bro)
+        private static void WorkOutSpawnPosition(Player player, TestVanDammeAnim bro, Vector3 standInPosition)
         {
             player.firstDeployment = wasFirstDeployment[player.playerNum];
             Vector3 arg = new Vector3(100f, 100f);
@@ -330,8 +330,8 @@ namespace BroMakerLib.Loaders
                         goto IL_1E7;
                     }
                 case Player.SpawnType.LevelEditorReload:
-                    arg = LevelEditorGUI.lastPayerPos;
-                    LevelEditorGUI.lastPayerPos = -Vector3.one;
+                    // The stand-in's spawn already used up the level editor's reload position
+                    arg = standInPosition;
                     Map.CallInHeroTransportAnyway();
                     goto IL_1E7;
                 case Player.SpawnType.TriggerSwapBro:
