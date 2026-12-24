@@ -7,6 +7,7 @@ using BroMakerLib.Loggers;
 using BroMakerLib.Unlocks;
 using RocketLib.CustomTriggers;
 using BSett = BroMakerLib.Settings;
+using Object = UnityEngine.Object;
 
 namespace BroMakerLib.Storages
 {
@@ -49,6 +50,15 @@ namespace BroMakerLib.Storages
         public static bool RescuingHardcoreBro = false;
         public static bool LastSpawnWasUnlock { get; private set; }
         public static int BroStatusCount = int.MinValue;
+
+        internal class GamePick
+        {
+            public HeroType HeroType;
+            public bool WasYetToBePlayed;
+            public bool WasHardcoreAvailable;
+        }
+
+        internal static bool SpawningGamePick;
 
         public static bool Initialized
         {
@@ -440,7 +450,7 @@ namespace BroMakerLib.Storages
             ++BroStatusCount;
         }
 
-        internal static void RestoreVanillaSpawn(Player player)
+        internal static void RestoreVanillaSpawn(Player player, GamePick gamePick)
         {
             LoadHero.broBeingRescued = false;
             LoadHero.willPlayCutscene[player.playerNum] = false;
@@ -449,6 +459,34 @@ namespace BroMakerLib.Storages
             TestVanDammeAnim vanillaBro = player.character;
             if (vanillaBro == null)
             {
+                return;
+            }
+
+            List<HeroType> hardcoreAvailableBros = GameState.Instance.currentWorldmapSave?.hardcoreModeAvailableBros;
+            if (gamePick != null && (!GameModeController.IsHardcoreMode || gamePick.WasHardcoreAvailable || hardcoreAvailableBros.Contains(gamePick.HeroType)))
+            {
+                if (gamePick.WasYetToBePlayed)
+                {
+                    PlayerProgress.Instance.yetToBePlayedUnlockedHeroes.Add(gamePick.HeroType);
+                }
+                if (gamePick.WasHardcoreAvailable)
+                {
+                    hardcoreAvailableBros.Add(gamePick.HeroType);
+                }
+
+                // The stand-in's spawn used up the first-deployment and trigger-swap flags
+                player.firstDeployment = LoadHero.wasFirstDeployment[player.playerNum];
+                player.changingBroFromTrigger = LoadHero.previousSpawnInfo[player.playerNum] == Player.SpawnType.TriggerSwapBro;
+                SpawningGamePick = true;
+                try
+                {
+                    player.SpawnHero(gamePick.HeroType);
+                }
+                finally
+                {
+                    SpawningGamePick = false;
+                }
+                Object.Destroy(vanillaBro.gameObject);
                 return;
             }
 

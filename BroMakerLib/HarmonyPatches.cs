@@ -24,10 +24,12 @@ namespace BroMakerLib
     [HarmonyPatch(typeof(Player), "SpawnHero")]
     internal static class Player_SpawnHero_Patch
     {
-        private static void Prefix(Player __instance, ref HeroType nextHeroType)
+        private static void Prefix(Player __instance, ref HeroType nextHeroType, out BroSpawnManager.GamePick __state)
         {
-            if (Main.enabled)
+            __state = null;
+            if (Main.enabled && !BroSpawnManager.SpawningGamePick)
             {
+                __state = new BroSpawnManager.GamePick { HeroType = nextHeroType };
                 CustomPockettedSpecial.ClearPockettedSpecials(__instance.playerNum);
                 if (BSett.instance.overrideNextBroSpawn)
                 {
@@ -64,8 +66,8 @@ namespace BroMakerLib
                             {
                                 LoadHero.willReplaceBro[__instance.playerNum] = true;
 
-                                PlayerProgress.Instance.yetToBePlayedUnlockedHeroes.Remove(nextHeroType);
-                                GameState.Instance.currentWorldmapSave.hardcoreModeAvailableBros.Remove(nextHeroType);
+                                __state.WasYetToBePlayed = PlayerProgress.Instance.yetToBePlayedUnlockedHeroes.Remove(nextHeroType);
+                                __state.WasHardcoreAvailable = GameState.Instance.currentWorldmapSave.hardcoreModeAvailableBros.Remove(nextHeroType);
                                 if (BroSpawnManager.HardcoreBrosNotYetUnlocked.Count() > 0)
                                 {
                                     BroSpawnManager.RescuingHardcoreBro = true;
@@ -84,8 +86,8 @@ namespace BroMakerLib
                                 // If replacing hero, remove previously unlocked one from available bros
                                 if (LoadHero.willReplaceBro[__instance.playerNum])
                                 {
-                                    PlayerProgress.Instance.yetToBePlayedUnlockedHeroes.Remove(nextHeroType);
-                                    GameState.Instance.currentWorldmapSave.hardcoreModeAvailableBros.Remove(nextHeroType);
+                                    __state.WasYetToBePlayed = PlayerProgress.Instance.yetToBePlayedUnlockedHeroes.Remove(nextHeroType);
+                                    __state.WasHardcoreAvailable = GameState.Instance.currentWorldmapSave.hardcoreModeAvailableBros.Remove(nextHeroType);
                                     BroSpawnManager.RescuingHardcoreBro = true;
                                     LoadHero.playCutscene = true;
                                 }
@@ -131,7 +133,7 @@ namespace BroMakerLib
 
         }
 
-        private static void Postfix(Player __instance)
+        private static void Postfix(Player __instance, BroSpawnManager.GamePick __state)
         {
             try
             {
@@ -147,14 +149,14 @@ namespace BroMakerLib
                     catch (Exception e)
                     {
                         BMLogger.Error("Failed to choose a custom bro to spawn, keeping the vanilla bro", e);
-                        BroSpawnManager.RestoreVanillaSpawn(__instance);
+                        BroSpawnManager.RestoreVanillaSpawn(__instance, __state);
                         return;
                     }
 
                     if (choice == null)
                     {
                         BMLogger.Error("No spawnable custom bro was found, keeping the vanilla bro");
-                        BroSpawnManager.RestoreVanillaSpawn(__instance);
+                        BroSpawnManager.RestoreVanillaSpawn(__instance, __state);
                         return;
                     }
 
@@ -200,7 +202,7 @@ namespace BroMakerLib
                     if (bro == null)
                     {
                         BMLogger.Log($"Custom bro '{choice.name}' failed to load, keeping the vanilla bro");
-                        BroSpawnManager.RestoreVanillaSpawn(__instance);
+                        BroSpawnManager.RestoreVanillaSpawn(__instance, __state);
                     }
                 }
             }
